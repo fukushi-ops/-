@@ -93,7 +93,7 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
           children: [
             TextField(
               controller: titleController,
-              decoration: const InputDecoration(labelText: '予定名（例：冬休み）'),
+              decoration: const InputDecoration(labelText: 'タイトルを追加'),
             ),
             const SizedBox(height: 16),
             const Text('開始日'),
@@ -141,7 +141,7 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
                     ),
                   );
                 },
-                child: const Text('追加'),
+                child: const Text('保存'),
               ),
             ),
           ],
