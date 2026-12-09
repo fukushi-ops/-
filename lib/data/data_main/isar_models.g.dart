@@ -7398,13 +7398,18 @@ const AppSettingsSchema = CollectionSchema(
   name: r'AppSettings',
   id: -5633561779022347008,
   properties: {
-    r'homeRegistrationFlowHidden': PropertySchema(
+    r'dailyMaxPeriods': PropertySchema(
       id: 0,
+      name: r'dailyMaxPeriods',
+      type: IsarType.long,
+    ),
+    r'homeRegistrationFlowHidden': PropertySchema(
+      id: 1,
       name: r'homeRegistrationFlowHidden',
       type: IsarType.bool,
     ),
     r'selectedTermId': PropertySchema(
-      id: 1,
+      id: 2,
       name: r'selectedTermId',
       type: IsarType.long,
     ),
@@ -7440,8 +7445,9 @@ void _appSettingsSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeBool(offsets[0], object.homeRegistrationFlowHidden);
-  writer.writeLong(offsets[1], object.selectedTermId);
+  writer.writeLong(offsets[0], object.dailyMaxPeriods);
+  writer.writeBool(offsets[1], object.homeRegistrationFlowHidden);
+  writer.writeLong(offsets[2], object.selectedTermId);
 }
 
 AppSettings _appSettingsDeserialize(
@@ -7451,9 +7457,10 @@ AppSettings _appSettingsDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = AppSettings();
-  object.homeRegistrationFlowHidden = reader.readBool(offsets[0]);
+  object.dailyMaxPeriods = reader.readLongOrNull(offsets[0]);
+  object.homeRegistrationFlowHidden = reader.readBool(offsets[1]);
   object.id = id;
-  object.selectedTermId = reader.readLongOrNull(offsets[1]);
+  object.selectedTermId = reader.readLongOrNull(offsets[2]);
   return object;
 }
 
@@ -7465,8 +7472,10 @@ P _appSettingsDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readBool(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 1:
+      return (reader.readBool(offset)) as P;
+    case 2:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -7573,6 +7582,79 @@ extension AppSettingsQueryWhere
 
 extension AppSettingsQueryFilter
     on QueryBuilder<AppSettings, AppSettings, QFilterCondition> {
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  dailyMaxPeriodsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'dailyMaxPeriods'),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  dailyMaxPeriodsIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'dailyMaxPeriods'),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  dailyMaxPeriodsEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'dailyMaxPeriods', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  dailyMaxPeriodsGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'dailyMaxPeriods',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  dailyMaxPeriodsLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'dailyMaxPeriods',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  dailyMaxPeriodsBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'dailyMaxPeriods',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
   QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
   homeRegistrationFlowHiddenEqualTo(bool value) {
     return QueryBuilder.apply(this, (query) {
@@ -7726,6 +7808,19 @@ extension AppSettingsQueryLinks
 
 extension AppSettingsQuerySortBy
     on QueryBuilder<AppSettings, AppSettings, QSortBy> {
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy> sortByDailyMaxPeriods() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dailyMaxPeriods', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  sortByDailyMaxPeriodsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dailyMaxPeriods', Sort.desc);
+    });
+  }
+
   QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
   sortByHomeRegistrationFlowHidden() {
     return QueryBuilder.apply(this, (query) {
@@ -7756,6 +7851,19 @@ extension AppSettingsQuerySortBy
 
 extension AppSettingsQuerySortThenBy
     on QueryBuilder<AppSettings, AppSettings, QSortThenBy> {
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy> thenByDailyMaxPeriods() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dailyMaxPeriods', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  thenByDailyMaxPeriodsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dailyMaxPeriods', Sort.desc);
+    });
+  }
+
   QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
   thenByHomeRegistrationFlowHidden() {
     return QueryBuilder.apply(this, (query) {
@@ -7799,6 +7907,13 @@ extension AppSettingsQuerySortThenBy
 extension AppSettingsQueryWhereDistinct
     on QueryBuilder<AppSettings, AppSettings, QDistinct> {
   QueryBuilder<AppSettings, AppSettings, QDistinct>
+  distinctByDailyMaxPeriods() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'dailyMaxPeriods');
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QDistinct>
   distinctByHomeRegistrationFlowHidden() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'homeRegistrationFlowHidden');
@@ -7817,6 +7932,12 @@ extension AppSettingsQueryProperty
   QueryBuilder<AppSettings, int, QQueryOperations> idProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'id');
+    });
+  }
+
+  QueryBuilder<AppSettings, int?, QQueryOperations> dailyMaxPeriodsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'dailyMaxPeriods');
     });
   }
 

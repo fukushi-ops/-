@@ -29,6 +29,7 @@ Future<void> _initializeApp() async {
     schoolYear: schoolYear,
     termName: '通年',
   );
+  await LessonRepository.loadDailyMaxPeriods();
 
   await SubjectRepository.importExisting(termId: termId);
   final loadedeLessons = await LessonRepository.loadLessons(termId: termId);

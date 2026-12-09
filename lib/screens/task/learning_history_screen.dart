@@ -92,6 +92,20 @@ class _LearningHistoryScreenState extends State<LearningHistoryScreen> {
                 const SizedBox(height: 12),
                 _ScoreTrendChart(tasks: trendTasks),
                 const SizedBox(height: 18),
+                const _SectionTitle(title: '🌟 良かった課題'),
+                const SizedBox(height: 8),
+                _ReflectionTaskList(
+                  tasks: _highReflectionTasks(),
+                  emptyText: '自己評価4〜5の課題はまだありません。',
+                ),
+                const SizedBox(height: 18),
+                const _SectionTitle(title: '改善できる課題'),
+                const SizedBox(height: 8),
+                _ReflectionTaskList(
+                  tasks: _lowReflectionTasks(),
+                  emptyText: '自己評価1〜2の課題はまだありません。',
+                ),
+                const SizedBox(height: 18),
                 _SectionTitle(title: '科目別集計'),
                 const SizedBox(height: 12),
                 ...subjectStats.map((stat) => _SubjectCard(stat: stat)),
@@ -124,6 +138,34 @@ class _LearningHistoryScreenState extends State<LearningHistoryScreen> {
       if (aDate == null) return 1;
       if (bDate == null) return -1;
       return aDate.compareTo(bDate);
+    });
+    return tasks;
+  }
+
+  List<Task> _highReflectionTasks() {
+    final tasks = TaskData.tasks
+        .where(
+          (task) => task.reflectionScore != null && task.reflectionScore! >= 4,
+        )
+        .toList();
+    tasks.sort((a, b) {
+      final scoreCompare = b.reflectionScore!.compareTo(a.reflectionScore!);
+      if (scoreCompare != 0) return scoreCompare;
+      return a.title.compareTo(b.title);
+    });
+    return tasks;
+  }
+
+  List<Task> _lowReflectionTasks() {
+    final tasks = TaskData.tasks
+        .where(
+          (task) => task.reflectionScore != null && task.reflectionScore! <= 2,
+        )
+        .toList();
+    tasks.sort((a, b) {
+      final scoreCompare = a.reflectionScore!.compareTo(b.reflectionScore!);
+      if (scoreCompare != 0) return scoreCompare;
+      return a.title.compareTo(b.title);
     });
     return tasks;
   }
@@ -317,6 +359,140 @@ class _ScoreTrendPainter extends CustomPainter {
         oldDelegate.lineColor != lineColor ||
         oldDelegate.gridColor != gridColor ||
         oldDelegate.labelColor != labelColor;
+  }
+}
+
+class _ReflectionTaskList extends StatelessWidget {
+  const _ReflectionTaskList({required this.tasks, required this.emptyText});
+
+  final List<Task> tasks;
+  final String emptyText;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (tasks.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest.withValues(
+            alpha: 0.45,
+          ),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Text(emptyText, textAlign: TextAlign.center),
+      );
+    }
+
+    return Column(
+      children: tasks
+          .map(
+            (task) => Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: theme.dividerColor.withValues(alpha: 0.25),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    task.title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  if (task.subject.trim().isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      task.subject,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.hintColor,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  Text(
+                    '自己評価：${task.reflectionScore} / 5',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  if (_hasReflection(task)) ...[
+                    const SizedBox(height: 8),
+                    const Text(
+                      '振り返り：',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 4),
+                    if ((task.reflectionLearned ?? '').trim().isNotEmpty)
+                      _ReflectionLine(
+                        label: '学んだこと',
+                        value: task.reflectionLearned!,
+                      ),
+                    if ((task.reflectionGoodPoint ?? '').trim().isNotEmpty)
+                      _ReflectionLine(
+                        label: 'うまくできたこと',
+                        value: task.reflectionGoodPoint!,
+                      ),
+                    if ((task.reflectionImprovement ?? '').trim().isNotEmpty)
+                      _ReflectionLine(
+                        label: '改善点',
+                        value: task.reflectionImprovement!,
+                      ),
+                    if ((task.reflectionDifficulty ?? '').trim().isNotEmpty)
+                      _ReflectionLine(
+                        label: '難易度',
+                        value: _difficultyLabel(task.reflectionDifficulty!),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  bool _hasReflection(Task task) {
+    return (task.reflectionLearned ?? '').trim().isNotEmpty ||
+        (task.reflectionGoodPoint ?? '').trim().isNotEmpty ||
+        (task.reflectionImprovement ?? '').trim().isNotEmpty ||
+        (task.reflectionDifficulty ?? '').trim().isNotEmpty;
+  }
+
+  String _difficultyLabel(String storedValue) {
+    final level = int.tryParse(storedValue);
+    if (level == null) return storedValue;
+    const labels = <int, String>{
+      1: 'とても簡単',
+      2: '簡単',
+      3: '普通',
+      4: '難しい',
+      5: 'とても難しい',
+    };
+    return labels[level] ?? storedValue;
+  }
+}
+
+class _ReflectionLine extends StatelessWidget {
+  const _ReflectionLine({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text('・$label：$value'),
+    );
   }
 }
 

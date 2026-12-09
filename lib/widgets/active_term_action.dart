@@ -4,17 +4,21 @@ import '../data/repository/lesson_repository.dart';
 import '../screens/term/term_management_screen.dart';
 
 class ActiveTermAction extends StatelessWidget {
-  const ActiveTermAction({super.key, required this.onTermSelected});
+  const ActiveTermAction({
+    super.key,
+    required this.onTermSelected,
+    this.labelStyle,
+  });
 
   final Future<void> Function(int termId) onTermSelected;
+  final TextStyle? labelStyle;
 
   Future<void> _openTermManager(BuildContext context) async {
     final selectedTermId = await Navigator.push<int>(
       context,
       MaterialPageRoute(
-        builder: (_) => TermManagementScreen(
-          currentTermId: LessonRepository.activeTermId,
-        ),
+        builder: (_) =>
+            TermManagementScreen(currentTermId: LessonRepository.activeTermId),
       ),
     );
     if (selectedTermId == null || !context.mounted) return;
@@ -39,7 +43,12 @@ class ActiveTermAction extends StatelessWidget {
         icon: const Icon(Icons.event_repeat),
         label: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 112),
-          child: Text(termName, maxLines: 1, overflow: TextOverflow.ellipsis),
+          child: Text(
+            termName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: labelStyle,
+          ),
         ),
       ),
     );

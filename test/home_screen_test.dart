@@ -2,49 +2,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_app/screens/home_screen.dart';
 import 'package:my_app/screens/task/task_data.dart';
-import 'package:my_app/data/repository/lesson_repository.dart';
 
 void main() {
-  setUp(() {
-    LessonRepository.clearHomeRegistrationFlowHiddenCache();
-  });
-
   tearDown(() {
     TaskData.tasks = [];
   });
 
-  testWidgets('登録案内は非表示にしてもボタンから再表示できる', (tester) async {
-    Future<void> pumpHome({Key? key}) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: HomeScreen(
-            key: key,
-            userName: 'テスト',
-            onSelectTab: (_) {},
-            onTermSelected: (_) async {},
-            refreshToken: 0,
-          ),
+  testWidgets('ホームに挨拶を表示せず、左上の設定ボタンを使える', (tester) async {
+    var settingsOpened = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomeScreen(
+          userName: 'テスト',
+          onTermSelected: (_) async {},
+          onOpenSettings: () => settingsOpened = true,
         ),
-      );
-      await tester.pumpAndSettle();
-    }
-
-    await pumpHome();
-    expect(find.text('登録はこの順番がおすすめです'), findsOneWidget);
-    expect(find.text('今週の予定'), findsNothing);
-
-    await tester.tap(find.text('表示しない'));
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(find.text('登録はこの順番がおすすめです'), findsNothing);
-    expect(find.text('登録のおすすめを表示'), findsOneWidget);
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    await pumpHome(key: const ValueKey('recreated'));
-    expect(find.text('登録のおすすめを表示'), findsOneWidget);
+    expect(find.text('おはよう、テスト'), findsNothing);
+    expect(find.byTooltip('設定'), findsOneWidget);
+    expect(tester.widget<Text>(find.text('期間')).style?.fontSize, 18);
 
-    await tester.tap(find.text('登録のおすすめを表示'));
-    await tester.pumpAndSettle();
-    expect(find.text('登録はこの順番がおすすめです'), findsOneWidget);
+    await tester.tap(find.byTooltip('設定'));
+    expect(settingsOpened, isTrue);
   });
 
   testWidgets('ホームの課題欄には未提出の高優先度課題だけを表示する', (tester) async {
@@ -80,9 +62,8 @@ void main() {
       MaterialApp(
         home: HomeScreen(
           userName: 'テスト',
-          onSelectTab: (_) {},
           onTermSelected: (_) async {},
-          refreshToken: 0,
+          onOpenSettings: () {},
         ),
       ),
     );
@@ -122,9 +103,8 @@ void main() {
       MaterialApp(
         home: HomeScreen(
           userName: 'テスト',
-          onSelectTab: (_) {},
           onTermSelected: (_) async {},
-          refreshToken: 0,
+          onOpenSettings: () {},
         ),
       ),
     );

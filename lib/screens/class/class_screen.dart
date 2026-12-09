@@ -28,12 +28,13 @@ class _ClassScreenState extends State<ClassScreen> {
 
   int get _visiblePeriodCount {
     final lessons = LessonData.lessonsByDay[selectedDay]!;
-    final savedMax = lessons.fold<int>(
+    final savedCount = lessons.fold<int>(
       0,
       (max, lesson) => lesson.periodNumber > max ? lesson.periodNumber : max,
     );
-    final visibleCount = _visiblePeriodCounts[selectedDay] ?? 0;
-    return savedMax > visibleCount ? savedMax : visibleCount;
+    final visibleCount =
+        _visiblePeriodCounts[selectedDay] ?? LessonRepository.dailyMaxPeriods;
+    return savedCount > visibleCount ? savedCount : visibleCount;
   }
 
   void _addPeriodBox() {
@@ -400,8 +401,6 @@ class _ClassScreenState extends State<ClassScreen> {
                           final index = lessons.indexOf(lesson);
                           final messenger = ScaffoldMessenger.maybeOf(context);
                           setState(() {
-                            _visiblePeriodCounts[selectedDay] =
-                                _visiblePeriodCount;
                             lessons.remove(lesson);
                           });
 

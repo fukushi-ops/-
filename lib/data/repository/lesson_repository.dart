@@ -5,9 +5,56 @@ import '../data_main/isar_models.dart';
 import '../data_main/isar_service.dart';
 
 class LessonRepository {
+  static const defaultDailyMaxPeriods = 6;
+  static const maxDailyMaxPeriods = 12;
+
   static int? _activeTermId;
   static String? _activeTermName;
   static bool? _homeRegistrationFlowHidden;
+  static int? _dailyMaxPeriods;
+
+  static int get dailyMaxPeriods => _dailyMaxPeriods ?? defaultDailyMaxPeriods;
+
+  static Future<int> loadDailyMaxPeriods() async {
+    if (_dailyMaxPeriods != null) return _dailyMaxPeriods!;
+
+    final settings = await IsarService.instance.appSettings.get(1);
+    final savedCount = settings?.dailyMaxPeriods;
+    _dailyMaxPeriods =
+        savedCount != null &&
+            savedCount >= 1 &&
+            savedCount <= maxDailyMaxPeriods
+        ? savedCount
+        : defaultDailyMaxPeriods;
+    return _dailyMaxPeriods!;
+  }
+
+  static Future<void> saveDailyMaxPeriods(int count) async {
+    if (count < 1 || count > maxDailyMaxPeriods) {
+      throw ArgumentError.value(
+        count,
+        'count',
+        '1〜$maxDailyMaxPeriodsの範囲で指定してください。',
+      );
+    }
+
+    _dailyMaxPeriods = count;
+    try {
+      final isar = IsarService.instance;
+      await isar.writeTxn(() async {
+        final settings =
+            await isar.appSettings.get(1) ?? (AppSettings()..id = 1);
+        settings.dailyMaxPeriods = count;
+        await isar.appSettings.put(settings);
+      });
+    } on StateError {
+      // 起動前のウィジェットテストでは、画面状態をキャッシュで保持する。
+    }
+  }
+
+  static void clearDailyMaxPeriodsCache() {
+    _dailyMaxPeriods = null;
+  }
 
   static Future<bool> loadHomeRegistrationFlowHidden() async {
     if (_homeRegistrationFlowHidden != null) {

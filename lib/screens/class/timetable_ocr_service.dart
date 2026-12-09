@@ -35,10 +35,10 @@ class TimetableOcrService {
 
   static List<LessonImport> _parseLines(List<_OcrLine> lines) {
     final headers = <String, _OcrLine>{};
-    final weekdayPattern = RegExp(r'^[（(]?\s*([月火水木金土日])(?:曜日)?\s*[)）]?$');
+    final weekdayPattern = RegExp(r'^[（(]?([月火水木金土日])(?:曜(?:日)?)?[)）]?$');
 
     for (final line in lines) {
-      final match = weekdayPattern.firstMatch(line.text.replaceAll(' ', ''));
+      final match = weekdayPattern.firstMatch(_normalizeOcrText(line.text));
       if (match != null) {
         headers.putIfAbsent(match.group(1)!, () => line);
       }
@@ -62,10 +62,10 @@ class TimetableOcrService {
     final rightBoundary = lastCenterX + (lastCenterX - previousCenterX) / 2;
 
     final periods = <({int number, double centerY})>[];
-    final periodPattern = RegExp(r'^\s*([1-9])\s*(?:限(?:目)?)?\s*$');
+    final periodPattern = RegExp(r'^(?:第)?([1-9])(?:限目?|時限)?$');
     for (final line in lines) {
       final match = line.centerX < leftBoundary
-          ? periodPattern.firstMatch(line.text)
+          ? periodPattern.firstMatch(_normalizeOcrText(line.text))
           : null;
       if (line.bounds.top > headerBottom && match != null) {
         periods.add((
@@ -78,9 +78,10 @@ class TimetableOcrService {
 
     final cellLines = <({String weekday, _OcrLine line})>[];
     for (final line in lines) {
+      final normalizedText = _normalizeOcrText(line.text);
       if (line.bounds.top <= headerBottom ||
-          periodPattern.hasMatch(line.text) ||
-          weekdayPattern.hasMatch(line.text.replaceAll(' ', ''))) {
+          periodPattern.hasMatch(normalizedText) ||
+          weekdayPattern.hasMatch(normalizedText)) {
         continue;
       }
 
@@ -145,6 +146,19 @@ class TimetableOcrService {
           : a.lesson.periodNumber.compareTo(b.lesson.periodNumber);
     });
     return imports;
+  }
+
+  static String _normalizeOcrText(String text) {
+    return text
+        .replaceAll(RegExp(r'\s+'), '')
+        .replaceAllMapped(
+          RegExp(r'[０-９]'),
+          (match) => String.fromCharCode(
+            match.group(0)!.codeUnitAt(0) -
+                '０'.codeUnitAt(0) +
+                '0'.codeUnitAt(0),
+          ),
+        );
   }
 
   static bool _isWithinPeriodRow(

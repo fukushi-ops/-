@@ -11,7 +11,7 @@ import '../services/simple_notification_service.dart';
 import 'task/assignment_screen.dart';
 import 'task/learning_history_screen.dart';
 import 'task/task_data.dart';
-import 'carender/calender_screen.dart';
+import 'settings_screen.dart';
 
 class MainScreen extends StatefulWidget {
   final String userName;
@@ -48,6 +48,24 @@ class _MainScreenState extends State<MainScreen> {
     });
   }
 
+  void _selectTabFromSettings(int index) {
+    Navigator.of(context).pop();
+    _selectTab(index);
+  }
+
+  Future<void> _openSettings() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => SettingsScreen(
+          onSelectTab: _selectTabFromSettings,
+          onTermSelected: _selectTerm,
+          refreshToken: _homeRefreshToken,
+        ),
+      ),
+    );
+  }
+
   Future<void> _selectTerm(int termId) async {
     final lessonsByDay = await LessonRepository.loadLessons(termId: termId);
     final tasks = await TaskRepository.load(termId: termId);
@@ -81,14 +99,12 @@ class _MainScreenState extends State<MainScreen> {
     final screens = [
       HomeScreen(
         userName: widget.userName,
-        onSelectTab: _selectTab,
         onTermSelected: _selectTerm,
-        refreshToken: _homeRefreshToken,
+        onOpenSettings: _openSettings,
       ),
       ClassScreen(onTermSelected: _selectTerm),
       AssignmentScreen(onTermSelected: _selectTerm),
       LearningHistoryScreen(onTermSelected: _selectTerm),
-      CalendarScreen(),
     ];
 
     return Scaffold(
@@ -105,10 +121,6 @@ class _MainScreenState extends State<MainScreen> {
           ),
           BottomNavigationBarItem(icon: Icon(Icons.description), label: '課題'),
           BottomNavigationBarItem(icon: Icon(Icons.bar_chart), label: '分析'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_today),
-            label: 'カレンダー',
-          ),
         ],
       ),
     );

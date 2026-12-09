@@ -95,4 +95,67 @@ void main() {
       [('月', '国語', 1), ('火', '体育', 1), ('金', '算数', 5)],
     );
   });
+
+  test('recognizes weekday variants and full-width period numbers', () {
+    final lessons = TimetableOcrService.parseLinesForTesting([
+      (
+        text: '月曜',
+        bounds: Rect.fromCenter(
+          center: const Offset(100, 20),
+          width: 24,
+          height: 16,
+        ),
+      ),
+      (
+        text: '火 曜日',
+        bounds: Rect.fromCenter(
+          center: const Offset(200, 20),
+          width: 30,
+          height: 16,
+        ),
+      ),
+      (
+        text: '第１限',
+        bounds: Rect.fromCenter(
+          center: const Offset(20, 100),
+          width: 30,
+          height: 16,
+        ),
+      ),
+      (
+        text: '第２時限',
+        bounds: Rect.fromCenter(
+          center: const Offset(20, 200),
+          width: 40,
+          height: 16,
+        ),
+      ),
+      (
+        text: '国語',
+        bounds: Rect.fromCenter(
+          center: const Offset(100, 100),
+          width: 24,
+          height: 16,
+        ),
+      ),
+      (
+        text: '数学',
+        bounds: Rect.fromCenter(
+          center: const Offset(200, 200),
+          width: 24,
+          height: 16,
+        ),
+      ),
+    ]);
+
+    expect(
+      lessons
+          .map(
+            (item) =>
+                (item.weekday, item.lesson.name, item.lesson.periodNumber),
+          )
+          .toList(),
+      [('月', '国語', 1), ('火', '数学', 2)],
+    );
+  });
 }

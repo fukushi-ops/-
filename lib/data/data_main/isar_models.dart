@@ -86,6 +86,7 @@ class AppSettings {
   Id id = 1;
   int? selectedTermId;
   bool homeRegistrationFlowHidden = false;
+  int? dailyMaxPeriods;
 }
 
 @collection
