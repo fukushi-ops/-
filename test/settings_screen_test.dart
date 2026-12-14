@@ -13,43 +13,52 @@ void main() {
     Future<void> pumpSettings({Key? key}) async {
       await tester.pumpWidget(
         MaterialApp(
-          home: SettingsScreen(
-            key: key,
-            onSelectTab: (_) {},
-            onTermSelected: (_) async {},
-            refreshToken: 0,
-          ),
+          home: SettingsScreen(key: key, onSelectTab: (_) {}, refreshToken: 0),
         ),
       );
       await tester.pumpAndSettle();
     }
 
     await pumpSettings();
-    expect(find.text('登録はこの順番がおすすめです'), findsOneWidget);
+    expect(find.text('初期設定'), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text('初期設定'),
+        matching: find.byType(TextButton),
+      ),
+      findsNothing,
+    );
 
     await tester.tap(find.text('表示しない'));
     await tester.pumpAndSettle();
-    expect(find.text('登録はこの順番がおすすめです'), findsNothing);
-    expect(find.text('登録のおすすめを表示'), findsOneWidget);
+    expect(find.text('初期設定'), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text('初期設定'),
+        matching: find.byType(TextButton),
+      ),
+      findsOneWidget,
+    );
 
     await tester.pumpWidget(const SizedBox.shrink());
     await pumpSettings(key: const ValueKey('recreated'));
-    expect(find.text('登録のおすすめを表示'), findsOneWidget);
+    expect(find.text('初期設定'), findsOneWidget);
 
-    await tester.tap(find.text('登録のおすすめを表示'));
+    await tester.tap(find.text('初期設定'));
     await tester.pumpAndSettle();
-    expect(find.text('登録はこの順番がおすすめです'), findsOneWidget);
+    expect(find.text('初期設定'), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text('初期設定'),
+        matching: find.byType(TextButton),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('設定タブ画面から最大授業数の設定画面へ遷移して保存できる', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: SettingsScreen(
-          onSelectTab: (_) {},
-          onTermSelected: (_) async {},
-          refreshToken: 0,
-        ),
-      ),
+      MaterialApp(home: SettingsScreen(onSelectTab: (_) {}, refreshToken: 0)),
     );
     await tester.pumpAndSettle();
 

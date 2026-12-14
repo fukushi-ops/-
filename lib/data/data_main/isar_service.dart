@@ -3,12 +3,12 @@ import 'package:path_provider/path_provider.dart';
 import 'isar_models.dart';
 
 class IsarService {
-  static Isar? _instance;
+  static Isar? _instance; //staticを使うことで、クラス全体で共有されるインスタンスを保持することができます。
 
   static Future<Isar> open({String? directory}) async {
-    final current = _instance;
-    if (current != null && current.isOpen) {
-      return current;
+    final isar = _instance;
+    if (isar != null && isar.isOpen) {
+      return isar;
     }
 
     final directoryPath =
@@ -38,7 +38,7 @@ class IsarService {
   static Isar get instance {
     final isar = _instance;
     if (isar == null || !isar.isOpen) {
-      throw StateError('Isar is not open. Call  IsarService.open() first.');
+      throw StateError('Isarが開かれていません。IsarService.open()を呼び出してから使用してください。');
     }
     return isar;
   }

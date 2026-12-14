@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetProvider as BaseHomeWidgetProvider
 import org.json.JSONArray
@@ -64,34 +65,88 @@ class HomeWidgetProvider : BaseHomeWidgetProvider() {
             context.packageName,
             if (isMedium) R.layout.home_widget_medium else R.layout.home_widget_layout
         )
-        val tasks = readTasks(widgetData)
-        val lessonsText = buildLessonsText(widgetData)
-        val tasksText = buildTasksText(tasks)
-        views.setTextViewText(R.id.widget_header_date, buildDateLabel())
-        if (isMedium) {
-            views.setTextViewText(R.id.widget_medium_lessons, lessonsText)
-            views.setTextViewText(R.id.widget_medium_tasks, tasksText)
+        views.setTextViewText(R.id.widget_header_date, buildWeekdayLabel())
+        val lessonSchedule = buildLessonNamesByPeriod(widgetData)
+        val (rowContainerId, noLessonsId, rowIds) = if (isMedium) {
+            Triple(
+                R.id.widget_medium_lesson_rows,
+                R.id.widget_medium_no_lessons,
+                listOf(
+                    R.id.widget_medium_lesson_1,
+                    R.id.widget_medium_lesson_2,
+                    R.id.widget_medium_lesson_3,
+                    R.id.widget_medium_lesson_4,
+                    R.id.widget_medium_lesson_5,
+                    R.id.widget_medium_lesson_6
+                )
+            )
         } else {
+            Triple(
+                R.id.widget_lesson_rows,
+                R.id.widget_no_lessons,
+                listOf(
+                    R.id.widget_lesson_1,
+                    R.id.widget_lesson_2,
+                    R.id.widget_lesson_3,
+                    R.id.widget_lesson_4,
+                    R.id.widget_lesson_5,
+                    R.id.widget_lesson_6
+                )
+            )
+        }
+
+        if (lessonSchedule.hasLessons) {
+            views.setViewVisibility(rowContainerId, View.VISIBLE)
+            views.setViewVisibility(noLessonsId, View.GONE)
+            rowIds.forEachIndexed { index, viewId ->
+                views.setTextViewText(viewId, lessonSchedule.namesByPeriod[index])
+            }
+        } else {
+            views.setViewVisibility(rowContainerId, View.GONE)
+            views.setViewVisibility(noLessonsId, View.VISIBLE)
+            views.setTextViewText(noLessonsId, "今日は授業がありません")
+        }
+        if (isMedium) {
             views.setTextViewText(
-                R.id.widget_text,
-                "今日の授業\n$lessonsText\n\n未提出課題\n$tasksText"
+                R.id.widget_medium_tasks,
+                buildTasksText(readTasks(widgetData))
             )
         }
         appWidgetManager.updateAppWidget(widgetId, views)
     }
 
-    private fun buildDateLabel(): String {
-        val today = LocalDate.now()
+    private fun buildWeekdayLabel(): String {
         val weekdays = listOf("月", "火", "水", "木", "金", "土", "日")
-        return "${today.monthValue}月${today.dayOfMonth}日（${weekdays[today.dayOfWeek.value - 1]}）"
+        return "${weekdays[LocalDate.now().dayOfWeek.value - 1]}曜日"
     }
 
-    private fun buildLessonsText(widgetData: SharedPreferences): String {
+    private fun buildLessonNamesByPeriod(widgetData: SharedPreferences): LessonSchedule {
+        val lessons = readTodayLessons(widgetData)
+        val names = MutableList(6) { "空き" }
+        var hasLessons = false
+
+        for (index in 0 until lessons.length()) {
+            val lesson = lessons.optJSONObject(index) ?: continue
+            val period = lesson.optString("time")
+                .removeSuffix("限")
+                .toIntOrNull()
+                ?: continue
+
+            if (period in 1..6) {
+                names[period - 1] = lesson.optString("name")
+                hasLessons = true
+            }
+        }
+
+        return LessonSchedule(hasLessons, names)
+    }
+
+    private fun readTodayLessons(widgetData: SharedPreferences): JSONArray {
         val schedule = try {
             JSONObject(widgetData.getString("widget_lessons", "{}") ?: "{}")
         } catch (error: JSONException) {
             Log.e(TAG, "Could not read timetable data for widget", error)
-            JSONObject()
+            return JSONArray()
         }
         val weekday = when (Calendar.getInstance().get(Calendar.DAY_OF_WEEK)) {
             Calendar.MONDAY -> "月"
@@ -102,13 +157,7 @@ class HomeWidgetProvider : BaseHomeWidgetProvider() {
             Calendar.SATURDAY -> "土"
             else -> "日"
         }
-        val lessons = schedule.optJSONArray(weekday) ?: JSONArray()
-        val lessonLines = (0 until minOf(6, lessons.length())).mapNotNull { index ->
-            lessons.optJSONObject(index)?.let { lesson ->
-                "${lesson.optString("time")}  ${lesson.optString("name")}"
-            }
-        }
-        return lessonLines.ifEmpty { listOf("授業なし") }.joinToString("\n")
+        return schedule.optJSONArray(weekday) ?: JSONArray()
     }
 
     private fun buildTasksText(tasks: List<WidgetTask>): String {
@@ -150,6 +199,11 @@ class HomeWidgetProvider : BaseHomeWidgetProvider() {
         }
         return tasks.sortedBy { it.deadline }
     }
+
+    private data class LessonSchedule(
+        val hasLessons: Boolean,
+        val namesByPeriod: List<String>
+    )
 
     private data class WidgetTask(
         val title: String,

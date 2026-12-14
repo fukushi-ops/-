@@ -3,16 +3,13 @@ import 'package:flutter/material.dart';
 import '../../data/repository/lesson_repository.dart';
 import '../../data/repository/task_repository.dart';
 import '../../services/simple_notification_service.dart';
-import '../../widgets/active_term_action.dart';
 import 'add_assignment_screen.dart';
 import 'edit_assignument_screen.dart';
 import 'task_data.dart';
 import 'task_detail_screen.dart';
 
 class AssignmentScreen extends StatefulWidget {
-  const AssignmentScreen({super.key, this.onTermSelected});
-
-  final Future<void> Function(int termId)? onTermSelected;
+  const AssignmentScreen({super.key});
 
   @override
   State<AssignmentScreen> createState() => _AssignmentScreenState();
@@ -143,13 +140,7 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
     final completedCount = TaskData.tasks.length - pendingCount;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('課題'),
-        actions: [
-          if (widget.onTermSelected != null)
-            ActiveTermAction(onTermSelected: widget.onTermSelected!),
-        ],
-      ),
+      appBar: AppBar(title: const Text('課題')),
       body: CustomScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
@@ -493,6 +484,52 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
     });
   }
 
+  Future<void> _confirmDeleteTask(Task task) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('課題を削除'),
+        content: Text('「${task.title}」を削除しますか？登録済みの成果物も削除されます。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('キャンセル'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('削除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      await TaskRepository.delete(task);
+    } on StateError catch (error) {
+      messenger?.showSnackBar(SnackBar(content: Text('課題の削除に失敗しました。$error')));
+      return;
+    } on Exception catch (error) {
+      messenger?.showSnackBar(SnackBar(content: Text('課題の削除に失敗しました。$error')));
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() => TaskData.removeTask(task));
+    try {
+      await NotificationService.cancelTaskDeadlineNotifications(task);
+    } on StateError catch (error) {
+      messenger?.showSnackBar(
+        SnackBar(content: Text('課題は削除しましたが、締切通知の取消しに失敗しました。$error')),
+      );
+    } on Exception catch (error) {
+      messenger?.showSnackBar(
+        SnackBar(content: Text('課題は削除しましたが、締切通知の取消しに失敗しました。$error')),
+      );
+    }
+  }
+
   Widget _buildTaskCard(BuildContext context, Task task) {
     final theme = Theme.of(context);
     final dueDate = DateTime.tryParse(task.deadline.trim());
@@ -522,40 +559,7 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
         : progress < 70
         ? Colors.amber.shade800
         : Colors.green.shade700;
-    return Dismissible(
-      key: ValueKey(task.id ?? task),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.only(right: 20),
-        decoration: BoxDecoration(
-          color: Colors.red.shade600,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        alignment: Alignment.centerRight,
-        child: const Icon(Icons.delete_outline, color: Colors.white),
-      ),
-      confirmDismiss: (_) async {
-        final messenger = ScaffoldMessenger.maybeOf(context);
-        try {
-          await TaskRepository.delete(task);
-          try {
-            await NotificationService.cancelTaskDeadlineNotifications(task);
-          } on Exception catch (error) {
-            messenger?.showSnackBar(
-              SnackBar(content: Text('課題は削除しましたが、締切通知の取消しに失敗しました。$error')),
-            );
-          }
-          return true;
-        } catch (error) {
-          messenger?.showSnackBar(
-            SnackBar(content: Text('課題の削除に失敗しました。$error')),
-          );
-          return false;
-        }
-      },
-      onDismissed: (_) => setState(() => TaskData.removeTask(task)),
-      child: Card(
+    return Card(
         key: ValueKey('taskCard-${task.title}'),
         margin: const EdgeInsets.only(bottom: 12),
         elevation: 0,
@@ -567,6 +571,7 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => _openDetails(task),
+          onLongPress: () => _confirmDeleteTask(task),
           child: Padding(
             padding: EdgeInsets.fromLTRB(
               16,
@@ -731,7 +736,6 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
             ),
           ),
         ),
-      ),
     );
   }
 

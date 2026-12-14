@@ -173,6 +173,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
                             return Card(
                               margin: const EdgeInsets.only(bottom: 12),
+                              color: lesson.colorValue == null
+                                  ? null
+                                  : Color(
+                                      lesson.colorValue!,
+                                    ).withValues(alpha: 0.16),
                               child: Padding(
                                 padding: const EdgeInsets.all(16),
                                 child: Column(

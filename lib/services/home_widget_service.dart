@@ -26,7 +26,11 @@ class HomeWidgetService {
             })
             .whereType<Map<String, String>>()
             .toList()
-          ..sort((a, b) => a['deadline']!.compareTo(b['deadline']!));
+          ..sort((a, b) {
+            final deadlineOrder = a['deadline']!.compareTo(b['deadline']!);
+            if (deadlineOrder != 0) return deadlineOrder;
+            return a['title']!.compareTo(b['title']!);
+          });
     return jsonEncode(pendingTasks);
   }
 

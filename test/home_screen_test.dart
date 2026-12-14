@@ -8,25 +8,27 @@ void main() {
     TaskData.tasks = [];
   });
 
-  testWidgets('ホームに挨拶を表示せず、左上の設定ボタンを使える', (tester) async {
-    var settingsOpened = false;
+  testWidgets('ホームでは期間切替と登録案内を表示し、設定ボタンは表示しない', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: HomeScreen(
           userName: 'テスト',
           onTermSelected: (_) async {},
-          onOpenSettings: () => settingsOpened = true,
+          onSelectTab: (_) {},
+          refreshToken: 0,
         ),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('おはよう、テスト'), findsNothing);
-    expect(find.byTooltip('設定'), findsOneWidget);
+    expect(find.byTooltip('設定'), findsNothing);
     expect(tester.widget<Text>(find.text('期間')).style?.fontSize, 18);
-
-    await tester.tap(find.byTooltip('設定'));
-    expect(settingsOpened, isTrue);
+    expect(find.text('初期設定'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('初期設定')).dy,
+      lessThan(tester.getTopLeft(find.textContaining('今日の授業')).dy),
+    );
   });
 
   testWidgets('ホームの課題欄には未提出の高優先度課題だけを表示する', (tester) async {
@@ -63,7 +65,8 @@ void main() {
         home: HomeScreen(
           userName: 'テスト',
           onTermSelected: (_) async {},
-          onOpenSettings: () {},
+          onSelectTab: (_) {},
+          refreshToken: 0,
         ),
       ),
     );
@@ -104,7 +107,8 @@ void main() {
         home: HomeScreen(
           userName: 'テスト',
           onTermSelected: (_) async {},
-          onOpenSettings: () {},
+          onSelectTab: (_) {},
+          refreshToken: 0,
         ),
       ),
     );

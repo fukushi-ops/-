@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../widgets/active_term_action.dart';
 import 'task_data.dart';
 
 class LearningHistoryScreen extends StatefulWidget {
-  const LearningHistoryScreen({super.key, this.onTermSelected});
-
-  final Future<void> Function(int termId)? onTermSelected;
+  const LearningHistoryScreen({super.key});
 
   @override
   State<LearningHistoryScreen> createState() => _LearningHistoryScreenState();
@@ -63,13 +60,7 @@ class _LearningHistoryScreenState extends State<LearningHistoryScreen> {
     final trendTasks = _scoredTasksByDeadline();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('学習履歴'),
-        actions: [
-          if (widget.onTermSelected != null)
-            ActiveTermAction(onTermSelected: widget.onTermSelected!),
-        ],
-      ),
+      appBar: AppBar(title: const Text('学習履歴')),
       body: subjectStats.isEmpty
           ? const _EmptyState()
           : ListView(

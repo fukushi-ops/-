@@ -9,9 +9,7 @@ import '../data/repository/task_repository.dart';
 import '../services/home_widget_service.dart';
 import '../services/simple_notification_service.dart';
 import 'task/assignment_screen.dart';
-import 'task/learning_history_screen.dart';
 import 'task/task_data.dart';
-import 'settings_screen.dart';
 
 class MainScreen extends StatefulWidget {
   final String userName;
@@ -48,24 +46,6 @@ class _MainScreenState extends State<MainScreen> {
     });
   }
 
-  void _selectTabFromSettings(int index) {
-    Navigator.of(context).pop();
-    _selectTab(index);
-  }
-
-  Future<void> _openSettings() async {
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute<void>(
-        builder: (_) => SettingsScreen(
-          onSelectTab: _selectTabFromSettings,
-          onTermSelected: _selectTerm,
-          refreshToken: _homeRefreshToken,
-        ),
-      ),
-    );
-  }
-
   Future<void> _selectTerm(int termId) async {
     final lessonsByDay = await LessonRepository.loadLessons(termId: termId);
     final tasks = await TaskRepository.load(termId: termId);
@@ -100,11 +80,11 @@ class _MainScreenState extends State<MainScreen> {
       HomeScreen(
         userName: widget.userName,
         onTermSelected: _selectTerm,
-        onOpenSettings: _openSettings,
+        onSelectTab: _selectTab,
+        refreshToken: _homeRefreshToken,
       ),
-      ClassScreen(onTermSelected: _selectTerm),
-      AssignmentScreen(onTermSelected: _selectTerm),
-      LearningHistoryScreen(onTermSelected: _selectTerm),
+      const ClassScreen(),
+      const AssignmentScreen(),
     ];
 
     return Scaffold(
@@ -120,7 +100,6 @@ class _MainScreenState extends State<MainScreen> {
             label: '時間割',
           ),
           BottomNavigationBarItem(icon: Icon(Icons.description), label: '課題'),
-          BottomNavigationBarItem(icon: Icon(Icons.bar_chart), label: '分析'),
         ],
       ),
     );

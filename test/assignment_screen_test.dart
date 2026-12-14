@@ -116,6 +116,25 @@ void main() {
     expect(find.text('英語課題'), findsNothing);
   });
 
+  testWidgets('課題を長押しすると削除確認が表示され、キャンセルできる', (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: AssignmentScreen()));
+    await tester.longPress(find.byKey(const ValueKey('taskCard-数学レポート')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('課題を削除'), findsOneWidget);
+    expect(find.textContaining('登録済みの成果物も削除'), findsOneWidget);
+    await tester.tap(find.text('キャンセル'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('数学レポート'), findsOneWidget);
+    expect(find.byType(Dismissible), findsNothing);
+  });
+
   testWidgets('課題がない場合は追加アクションを表示する', (tester) async {
     tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1;

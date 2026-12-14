@@ -40,6 +40,10 @@ class LessonEntity {
   late String room;
 
   late int periodNumber;
+  int? colorValue;
+  String memo = '';
+  String teacher = '';
+  String belongings = '';
 }
 
 @collection

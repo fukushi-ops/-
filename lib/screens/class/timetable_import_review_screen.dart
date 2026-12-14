@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'lesson_data.dart';
 
@@ -33,9 +34,18 @@ class _TimetableImportReviewScreenState
 
   void _save() {
     if (_lessons.any((lesson) => lesson.name.text.trim().isEmpty)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('授業名が空の行があります。内容を確認してください。')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('科目が空の行があります。内容を確認してください。')));
+      return;
+    }
+    if (_lessons.any((lesson) {
+      final period = int.tryParse(lesson.periodNumber.text.trim());
+      return period == null || period < 1 || period > 12;
+    })) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('時限は1〜12の数字で入力してください。')));
       return;
     }
 
@@ -48,23 +58,12 @@ class _TimetableImportReviewScreenState
               lesson: Lesson(
                 name: item.name.text.trim(),
                 room: item.room.text.trim(),
-                periodNumber: item.periodNumber,
+                periodNumber: int.parse(item.periodNumber.text.trim()),
               ),
             ),
           )
           .toList(),
     );
-  }
-
-  int _parseStartTime(String value, int fallback) {
-    final period = RegExp(r'^\s*(\d{1,2})\s*限').firstMatch(value);
-    if (period != null) return int.parse(period.group(1)!) * 100;
-
-    final clock = RegExp(r'^\s*(\d{1,2}):(\d{2})').firstMatch(value);
-    if (clock != null) {
-      return int.parse(clock.group(1)!) * 100 + int.parse(clock.group(2)!);
-    }
-    return fallback;
   }
 
   @override
@@ -75,7 +74,9 @@ class _TimetableImportReviewScreenState
         children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: Text('画像から読み取った授業です。曜日・授業名を確認してください。先生と教室は必要に応じて入力できます。'),
+            child: Text(
+              '画像から読み取った授業です。曜日・科目・時限を確認してください。教室は必要に応じて「詳細」から入力できます。',
+            ),
           ),
           Expanded(
             child: ListView.builder(
@@ -105,18 +106,34 @@ class _TimetableImportReviewScreenState
                         ),
                         TextField(
                           controller: item.name,
-                          decoration: const InputDecoration(labelText: '授業名'),
-                        ),
-                        TextField(
                           decoration: const InputDecoration(
-                            labelText: '時刻または時限（例：9:00～10:30、1限目）',
+                            labelText: '科目（必須）',
                           ),
                         ),
                         TextField(
-                          controller: item.room,
+                          key: ValueKey('period-number-$index'),
+                          controller: item.periodNumber,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
                           decoration: const InputDecoration(
-                            labelText: '教室（任意）',
+                            labelText: '時限（1〜12）',
                           ),
+                        ),
+                        ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          initiallyExpanded: item.room.text.trim().isNotEmpty,
+                          title: const Text('詳細'),
+                          children: [
+                            TextField(
+                              controller: item.room,
+                              decoration: const InputDecoration(
+                                labelText: '教室',
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                          ],
                         ),
                       ],
                     ),
@@ -149,17 +166,20 @@ class _EditableLesson {
       weekday: item.weekday,
       name: TextEditingController(text: item.lesson.name),
       room: TextEditingController(text: item.lesson.room),
-      periodNumber: item.lesson.periodNumber,
+      periodNumber: TextEditingController(
+        text: item.lesson.periodNumber.toString(),
+      ),
     );
   }
 
   String weekday;
   final TextEditingController name;
   final TextEditingController room;
-  final int periodNumber;
+  final TextEditingController periodNumber;
 
   void dispose() {
     name.dispose();
     room.dispose();
+    periodNumber.dispose();
   }
 }

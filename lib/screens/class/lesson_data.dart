@@ -3,6 +3,10 @@ class Lesson {
     required this.name,
     required this.room,
     required this.periodNumber,
+    this.colorValue,
+    this.memo = '',
+    this.teacher = '',
+    this.belongings = '',
     this.courseId,
     this.lessonId,
   });
@@ -10,6 +14,10 @@ class Lesson {
   String name;
   String room;
   int periodNumber;
+  int? colorValue;
+  String memo;
+  String teacher;
+  String belongings;
 
   // ISAR上で編集・削除する授業を特定するID
   int? courseId;

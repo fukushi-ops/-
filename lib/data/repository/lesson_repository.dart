@@ -297,6 +297,10 @@ class LessonRepository {
             name: course.name,
             room: lesson.room,
             periodNumber: lesson.periodNumber,
+            colorValue: lesson.colorValue,
+            memo: lesson.memo,
+            teacher: lesson.teacher,
+            belongings: lesson.belongings,
             courseId: course.id,
             lessonId: lesson.id,
           ),
@@ -326,7 +330,11 @@ class LessonRepository {
         ..courseId = course.id
         ..weekday = weekday
         ..room = lesson.room
-        ..periodNumber = lesson.periodNumber;
+        ..periodNumber = lesson.periodNumber
+        ..colorValue = lesson.colorValue
+        ..memo = lesson.memo
+        ..teacher = lesson.teacher
+        ..belongings = lesson.belongings;
       await isar.lessonEntitys.put(lessonEntity);
     });
 
@@ -334,6 +342,10 @@ class LessonRepository {
       name: lesson.name,
       room: lesson.room,
       periodNumber: lesson.periodNumber,
+      colorValue: lesson.colorValue,
+      memo: lesson.memo,
+      teacher: lesson.teacher,
+      belongings: lesson.belongings,
       courseId: course.id,
       lessonId: lessonEntity.id,
     );
@@ -357,7 +369,11 @@ class LessonRepository {
           ..courseId = course.id
           ..weekday = item.weekday
           ..room = item.lesson.room
-          ..periodNumber = item.lesson.periodNumber;
+          ..periodNumber = item.lesson.periodNumber
+          ..colorValue = item.lesson.colorValue
+          ..memo = item.lesson.memo
+          ..teacher = item.lesson.teacher
+          ..belongings = item.lesson.belongings;
         await isar.lessonEntitys.put(lessonEntity);
 
         savedLessons.add(
@@ -367,6 +383,10 @@ class LessonRepository {
               name: item.lesson.name,
               room: item.lesson.room,
               periodNumber: item.lesson.periodNumber,
+              colorValue: item.lesson.colorValue,
+              memo: item.lesson.memo,
+              teacher: item.lesson.teacher,
+              belongings: item.lesson.belongings,
               courseId: course.id,
               lessonId: lessonEntity.id,
             ),
@@ -403,7 +423,11 @@ class LessonRepository {
       lessonEntity
         ..weekday = weekday
         ..room = lesson.room
-        ..periodNumber = lesson.periodNumber;
+        ..periodNumber = lesson.periodNumber
+        ..colorValue = lesson.colorValue
+        ..memo = lesson.memo
+        ..teacher = lesson.teacher
+        ..belongings = lesson.belongings;
 
       await isar.courseEntitys.put(course);
       await isar.lessonEntitys.put(lessonEntity);

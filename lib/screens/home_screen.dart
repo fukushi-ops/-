@@ -2,19 +2,22 @@ import 'package:flutter/material.dart';
 
 import '../services/simple_notification_service.dart';
 import '../widgets/active_term_action.dart';
+import '../widgets/home_registration_flow.dart';
 import 'class/lesson_data.dart';
 import 'task/task_data.dart';
 
 class HomeScreen extends StatefulWidget {
   final String userName;
   final Future<void> Function(int termId) onTermSelected;
-  final VoidCallback onOpenSettings;
+  final ValueChanged<int> onSelectTab;
+  final int refreshToken;
 
   const HomeScreen({
     super.key,
     required this.userName,
     required this.onTermSelected,
-    required this.onOpenSettings,
+    required this.onSelectTab,
+    required this.refreshToken,
   });
 
   @override
@@ -80,11 +83,6 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          tooltip: '設定',
-          onPressed: widget.onOpenSettings,
-          icon: const Icon(Icons.settings_outlined, color: Colors.black),
-        ),
         title: ActiveTermAction(
           onTermSelected: widget.onTermSelected,
           labelStyle: const TextStyle(
@@ -109,6 +107,11 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
+              HomeRegistrationFlow(
+                onSelectTab: widget.onSelectTab,
+                refreshToken: widget.refreshToken,
+              ),
+              const SizedBox(height: 20),
               // =========================
               // 今日の授業
               // =========================
@@ -171,12 +174,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       ...lessons.indexed.map((entry) {
                         final index = entry.$1;
                         final lesson = entry.$2;
-                        final color = Theme.of(context).colorScheme.primary;
+                        final color = lesson.colorValue == null
+                            ? Theme.of(context).colorScheme.primary
+                            : Color(lesson.colorValue!);
 
                         return Container(
                           margin: const EdgeInsets.only(bottom: 10),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: lesson.colorValue == null
+                                ? Colors.white
+                                : color.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(16),
                             border: Border(
                               left: BorderSide(color: color, width: 5),

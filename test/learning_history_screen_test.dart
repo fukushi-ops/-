@@ -118,7 +118,7 @@ void main() {
     expect(find.text('国語'), findsNothing);
   });
 
-  testWidgets('ホームの設定ボタンから登録案内を開き、時間割や課題へ移動できる', (tester) async {
+  testWidgets('ホームの初期設定案内から時間割や課題へ移動できる', (tester) async {
     tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -136,25 +136,22 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: MainScreen(userName: 'テスト')),
     );
+    expect(find.byTooltip('設定'), findsNothing);
+    expect(find.text('初期設定'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(BottomNavigationBar),
-        matching: find.text('設定'),
+        matching: find.text('分析'),
       ),
       findsNothing,
     );
-    await tester.tap(find.byTooltip('設定'));
-    await tester.pumpAndSettle();
-    expect(find.text('登録はこの順番がおすすめです'), findsOneWidget);
 
     await tester.tap(find.text('時間割を作成'));
     await tester.pumpAndSettle();
-    expect(find.text('授業一覧'), findsOneWidget);
-
-    await tester.tap(find.text('分析'));
-    await tester.pumpAndSettle();
-    expect(find.text('学習履歴'), findsOneWidget);
-    expect(find.text('課題履歴（1件）'), findsNothing);
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('時間割')),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('課題').last);
     await tester.pumpAndSettle();
