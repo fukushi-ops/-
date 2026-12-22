@@ -24,6 +24,7 @@ class CalendarRepository {
   }
 
   static Future<Schedule> add(Schedule schedule) async {
+    //<Schedule>は、addメソッドがSchedule型の値を返すことを示しています。
     final isar = IsarService.instance;
     final event = CalendarEventEntity()
       ..title = schedule.title

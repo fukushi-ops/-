@@ -13,7 +13,6 @@ class CalendarScreen extends StatefulWidget {
 }
 
 class _CalendarScreenState extends State<CalendarScreen> {
-  // 追加された予定を画面が表示されている間、ここに保存します。
   final List<Schedule> schedules = [];
 
   bool _isLoading = true;
@@ -135,9 +134,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
               CalendarFormat.twoWeeks: '2週間',
               CalendarFormat.week: '週',
             },
-            onFormatChanged: (format) {
+            onFormatChanged: (isSameDayformat) {
               setState(() {
-                _calendarFormat = format;
+                _calendarFormat = isSameDayformat;
               });
             },
 
