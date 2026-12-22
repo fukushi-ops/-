@@ -7,39 +7,76 @@ import 'package:image_picker/image_picker.dart';
 import '../../data/repository/lesson_repository.dart';
 import '../../data/repository/subject_repository.dart';
 import '../../services/home_widget_service.dart';
+import '../../widgets/active_term_action.dart';
 import '../../widgets/subject_dropdown_field.dart';
 import 'lesson_data.dart';
 import 'timetable_import_review_screen.dart';
 import 'timetable_ocr_service.dart';
 
 class ClassScreen extends StatefulWidget {
-  const ClassScreen({super.key});
+  const ClassScreen({super.key, this.refreshToken = 0, this.onTermSelected});
+
+  final int refreshToken;
+  final Future<void> Function(int termId)? onTermSelected;
 
   @override
   State<ClassScreen> createState() => _ClassScreenState();
 }
 
 class _ClassScreenState extends State<ClassScreen> {
-  static const _days = ["月", "火", "水", "木", "金", "土", "日"];
-  String selectedDay = "月";
-  bool _isWeeklyView = true;
-  final Map<String, int> _visiblePeriodCounts = {};
+  static const _allDays = ["月", "火", "水", "木", "金", "土", "日"];
+  List<String> _days = const ["月", "火", "水", "木", "金", "土", "日"];
+  Map<int, String> _periodTimes = {};
 
-  int get _visiblePeriodCount {
-    final lessons = LessonData.lessonsByDay[selectedDay]!;
-    final savedCount = lessons.fold<int>(
-      0,
-      (max, lesson) => lesson.periodNumber > max ? lesson.periodNumber : max,
-    );
-    final visibleCount =
-        _visiblePeriodCounts[selectedDay] ?? LessonRepository.dailyMaxPeriods;
-    return savedCount > visibleCount ? savedCount : visibleCount;
+  @override
+  void initState() {
+    super.initState();
+    _loadActiveWeekdays();
+    _loadPeriodTimes();
   }
 
-  void _addPeriodBox() {
-    setState(() {
-      _visiblePeriodCounts[selectedDay] = _visiblePeriodCount + 1;
-    });
+  Future<void> _loadPeriodTimes() async {
+    try {
+      final periodTimes = await LessonRepository.loadPeriodTimes();
+      if (!mounted) return;
+      setState(() => _periodTimes = periodTimes);
+    } catch (_) {
+      // 初期設定の読み込み前は授業時間を表示しない。
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant ClassScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshToken != widget.refreshToken) {
+      _loadActiveWeekdays();
+      _loadPeriodTimes();
+    }
+  }
+
+  Future<void> _loadActiveWeekdays() async {
+    try {
+      final weekdays = await LessonRepository.loadActiveWeekdays();
+      if (!mounted) return;
+      setState(() {
+        _days = _allDays.where(weekdays.contains).toList();
+      });
+    } catch (_) {
+      // 初期設定の読み込み前は既定の平日表示を使用する。
+    }
+  }
+
+  int get _weeklyPeriodCount {
+    final savedCount = LessonData.lessonsByDay.values.fold<int>(
+      0,
+      (maxPeriod, lessons) => lessons.fold<int>(
+        maxPeriod,
+        (maxPeriod, lesson) =>
+            lesson.periodNumber > maxPeriod ? lesson.periodNumber : maxPeriod,
+      ),
+    );
+    final defaultCount = LessonRepository.dailyMaxPeriods;
+    return savedCount > defaultCount ? savedCount : defaultCount;
   }
 
   Future<void> _importTimetable() async {
@@ -104,10 +141,6 @@ class _ClassScreenState extends State<ClassScreen> {
     }
   }
 
-  Future<void> _editLesson(Lesson lesson) {
-    return _showLessonDialog(lesson.periodNumber, lesson: lesson);
-  }
-
   void _replaceLessons(String weekday, List<Lesson> replacements) {
     final lessons = LessonData.lessonsByDay[weekday]!;
     for (final replacement in replacements) {
@@ -122,85 +155,70 @@ class _ClassScreenState extends State<ClassScreen> {
     }
   }
 
-  Future<void> _reorderPeriods({
+  Future<void> _reorderWeeklyPeriods({
     required int oldIndex,
     required int newIndex,
-    required List<Lesson?> periods,
   }) async {
     if (oldIndex == newIndex) return;
 
-    final weekday = selectedDay;
-    final reorderedPeriods = List<Lesson?>.of(periods);
-    final movedPeriod = reorderedPeriods.removeAt(oldIndex);
-    reorderedPeriods.insert(newIndex, movedPeriod);
-
-    final updatedLessons = <Lesson>[];
-    for (var index = 0; index < reorderedPeriods.length; index++) {
-      final lesson = reorderedPeriods[index];
-      if (lesson == null) continue;
-
-      updatedLessons.add(
-        Lesson(
-          name: lesson.name,
-          room: lesson.room,
-          periodNumber: index + 1,
-          colorValue: lesson.colorValue,
-          memo: lesson.memo,
-          teacher: lesson.teacher,
-          belongings: lesson.belongings,
-          courseId: lesson.courseId,
-          lessonId: lesson.lessonId,
-        ),
+    final originalByDay = <String, List<Lesson>>{};
+    final updatedByDay = <String, List<Lesson>>{};
+    final periodCount = _weeklyPeriodCount;
+    for (final weekday in _days) {
+      final originalLessons = List<Lesson>.of(
+        LessonData.lessonsByDay[weekday]!,
       );
+      final lessonsByPeriod = {
+        for (final lesson in originalLessons) lesson.periodNumber: lesson,
+      };
+      final periods = List<Lesson?>.generate(
+        periodCount,
+        (index) => lessonsByPeriod[index + 1],
+      );
+      final movedPeriod = periods.removeAt(oldIndex);
+      periods.insert(newIndex, movedPeriod);
+      originalByDay[weekday] = originalLessons;
+      updatedByDay[weekday] = [
+        for (var index = 0; index < periods.length; index++)
+          if (periods[index] case final lesson?)
+            Lesson(
+              name: lesson.name,
+              room: lesson.room,
+              periodNumber: index + 1,
+              colorValue: lesson.colorValue,
+              memo: lesson.memo,
+              teacher: lesson.teacher,
+              belongings: lesson.belongings,
+              courseId: lesson.courseId,
+              lessonId: lesson.lessonId,
+            ),
+      ];
     }
 
-    final originalLessons = List<Lesson>.of(LessonData.lessonsByDay[weekday]!);
     setState(() {
-      _replaceLessons(weekday, updatedLessons);
+      for (final entry in updatedByDay.entries) {
+        _replaceLessons(entry.key, entry.value);
+      }
     });
 
     try {
-      await LessonRepository.updateLessonPeriods(
-        weekday: weekday,
-        lessons: updatedLessons,
+      await LessonRepository.updateWeeklyLessonPeriods(
+        lessonsByDay: updatedByDay,
       );
       if (!mounted) return;
 
       HomeWidgetService.refreshInBackground();
-    } on Exception catch (error) {
+    } catch (error) {
       if (!mounted) return;
       setState(() {
-        _replaceLessons(weekday, originalLessons);
+        for (final entry in originalByDay.entries) {
+          _replaceLessons(entry.key, entry.value);
+        }
       });
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('授業の順序変更に失敗しました: $error')));
     }
-  }
-
-  Future<void> _confirmDeleteEmptyPeriod({
-    required int periodNumber,
-    required List<Lesson?> periods,
-  }) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('空欄の限目を削除'),
-        content: Text('$selectedDay曜日の$periodNumber限目を削除しますか？'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('キャンセル'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('削除'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    await _deleteEmptyPeriod(periodNumber: periodNumber, periods: periods);
   }
 
   Future<void> _confirmDeleteLesson({
@@ -211,7 +229,10 @@ class _ClassScreenState extends State<ClassScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('授業を削除'),
-        content: Text('「${lesson.name}」を時間割から削除しますか？'),
+        content: Text(
+          '「${lesson.name}」を時間割から削除しますか？\n'
+          '他の時間割や課題で使われていない場合は、登録済み科目からも削除されます。',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -252,62 +273,11 @@ class _ClassScreenState extends State<ClassScreen> {
     }
   }
 
-  Future<void> _deleteEmptyPeriod({
-    required int periodNumber,
-    required List<Lesson?> periods,
+  Future<void> _showLessonDialog(
+    int periodNumber, {
+    required String weekday,
+    Lesson? lesson,
   }) async {
-    final weekday = selectedDay;
-    final previousCount = _visiblePeriodCount;
-    final remainingPeriods = List<Lesson?>.of(periods)
-      ..removeAt(periodNumber - 1);
-    final updatedLessons = <Lesson>[];
-
-    for (var index = 0; index < remainingPeriods.length; index++) {
-      final lesson = remainingPeriods[index];
-      if (lesson == null) continue;
-
-      updatedLessons.add(
-        Lesson(
-          name: lesson.name,
-          room: lesson.room,
-          periodNumber: index + 1,
-          colorValue: lesson.colorValue,
-          memo: lesson.memo,
-          teacher: lesson.teacher,
-          belongings: lesson.belongings,
-          courseId: lesson.courseId,
-          lessonId: lesson.lessonId,
-        ),
-      );
-    }
-
-    final originalLessons = List<Lesson>.of(LessonData.lessonsByDay[weekday]!);
-    setState(() {
-      _visiblePeriodCounts[weekday] = previousCount - 1;
-      _replaceLessons(weekday, updatedLessons);
-    });
-
-    try {
-      await LessonRepository.updateLessonPeriods(
-        weekday: weekday,
-        lessons: updatedLessons,
-      );
-      if (!mounted) return;
-
-      HomeWidgetService.refreshInBackground();
-    } on Exception catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _visiblePeriodCounts[weekday] = previousCount;
-        _replaceLessons(weekday, originalLessons);
-      });
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('空欄の限目を削除できませんでした: $error')));
-    }
-  }
-
-  Future<void> _showLessonDialog(int periodNumber, {Lesson? lesson}) async {
     final result = await showDialog<Lesson>(
       context: context,
       builder: (_) =>
@@ -320,23 +290,20 @@ class _ClassScreenState extends State<ClassScreen> {
       if (lesson == null) {
         final saved = await LessonRepository.addLesson(
           termId: LessonRepository.activeTermId,
-          weekday: selectedDay,
+          weekday: weekday,
           lesson: result,
         );
 
         if (!mounted) return;
         setState(() {
-          LessonData.lessonsByDay[selectedDay]!.add(saved);
+          LessonData.lessonsByDay[weekday]!.add(saved);
         });
       } else {
-        await LessonRepository.updateLesson(
-          weekday: selectedDay,
-          lesson: result,
-        );
+        await LessonRepository.updateLesson(weekday: weekday, lesson: result);
 
         if (!mounted) return;
         setState(() {
-          final lessons = LessonData.lessonsByDay[selectedDay]!;
+          final lessons = LessonData.lessonsByDay[weekday]!;
           final lessonIndex = lessons.indexOf(lesson);
           if (lessonIndex != -1) {
             lessons[lessonIndex] = result;
@@ -363,73 +330,102 @@ class _ClassScreenState extends State<ClassScreen> {
             lesson.periodNumber: lesson,
         },
     };
-    final periodCount = LessonData.lessonsByDay.values.fold<int>(
-      LessonRepository.dailyMaxPeriods,
-      (maxPeriod, lessons) => lessons.fold<int>(
-        maxPeriod,
-        (maxPeriod, lesson) =>
-            lesson.periodNumber > maxPeriod ? lesson.periodNumber : maxPeriod,
-      ),
-    );
+    final periodCount = _weeklyPeriodCount;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
-          child: SizedBox(
-            width: constraints.maxWidth - 24,
-            child: Table(
-              border: TableBorder.all(
-                color: theme.colorScheme.outlineVariant,
-                width: 0.7,
-              ),
-              defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-              columnWidths: {
-                0: const FixedColumnWidth(36),
-                for (var column = 1; column <= _days.length; column++)
-                  column: const FlexColumnWidth(),
-              },
-              children: [
-                TableRow(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                  ),
-                  children: [
-                    _weeklyHeaderCell(context, '時限'),
-                    for (final day in _days)
-                      InkWell(
-                        onTap: () => _selectDay(day),
-                        child: _weeklyHeaderCell(context, day),
-                      ),
-                  ],
-                ),
-                for (var period = 1; period <= periodCount; period++)
-                  TableRow(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final availableWidth = constraints.maxWidth;
+          final minimumWidth = 46 + _days.length * 58.0;
+          final gridWidth = availableWidth < minimumWidth
+              ? minimumWidth
+              : availableWidth;
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: gridWidth,
+              height: constraints.maxHeight,
+              child: Column(
+                children: [
+                  Row(
                     children: [
-                      _weeklyPeriodCell(context, period),
+                      SizedBox(
+                        width: 46,
+                        child: _weeklyHeaderCell(context, ''),
+                      ),
                       for (final day in _days)
-                        _weeklyLessonActionCell(
-                          context,
-                          day,
-                          lessonsByDayAndPeriod[day]![period],
-                        ),
+                        Expanded(child: _weeklyHeaderCell(context, day)),
                     ],
                   ),
-              ],
+                  Expanded(
+                    child: ReorderableListView.builder(
+                      padding: EdgeInsets.zero,
+                      itemCount: periodCount,
+                      buildDefaultDragHandles: false,
+                      onReorderItem: (oldIndex, newIndex) {
+                        _reorderWeeklyPeriods(
+                          oldIndex: oldIndex,
+                          newIndex: newIndex,
+                        );
+                      },
+                      itemBuilder: (context, index) {
+                        final period = index + 1;
+                        return Container(
+                          key: ValueKey('weekly-period-$period'),
+                          decoration: BoxDecoration(
+                            border: Border(
+                              bottom: BorderSide(
+                                color: theme.colorScheme.surface,
+                                width: 3,
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 46,
+                                child: Tooltip(
+                                  message: 'ドラッグして週全体の時限を並べ替え',
+                                  child: ReorderableDragStartListener(
+                                    index: index,
+                                    child: _weeklyPeriodCell(context, period),
+                                  ),
+                                ),
+                              ),
+                              for (final day in _days)
+                                Expanded(
+                                  child: _weeklyLessonActionCell(
+                                    context,
+                                    day,
+                                    period,
+                                    lessonsByDayAndPeriod[day]![period],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
   Widget _weeklyLessonActionCell(
     BuildContext context,
     String weekday,
+    int periodNumber,
     Lesson? lesson,
   ) {
     return InkWell(
-      onTap: () => _selectDay(weekday),
+      onTap: () =>
+          _showLessonDialog(periodNumber, weekday: weekday, lesson: lesson),
       onLongPress: lesson == null
           ? null
           : () => _confirmDeleteLesson(weekday: weekday, lesson: lesson),
@@ -452,68 +448,121 @@ class _ClassScreenState extends State<ClassScreen> {
   }
 
   Widget _weeklyPeriodCell(BuildContext context, int period) {
+    final time = _periodTimes[period];
     return SizedBox(
-      height: 56,
+      height: 68,
       child: Center(
-        child: Text(
-          '$period限',
-          style: Theme.of(
-            context,
-          ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.bold),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              '$period',
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            if (time != null)
+              Text(
+                _formatPeriodTimeLabel(time),
+                textAlign: TextAlign.center,
+                style: Theme.of(
+                  context,
+                ).textTheme.labelSmall?.copyWith(fontSize: 8, height: 1.1),
+              ),
+            Icon(
+              Icons.drag_handle,
+              size: 12,
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+          ],
         ),
       ),
     );
+  }
+
+  String _formatPeriodTimeLabel(String time) {
+    final parts = time.split(RegExp(r'[-～〜~]'));
+    if (parts.length < 2) return time;
+    return '${parts.first.trim()}\n${parts[1].trim()}';
   }
 
   Widget _weeklyLessonCell(BuildContext context, Lesson? lesson) {
     final theme = Theme.of(context);
     final colorValue = lesson?.colorValue;
-    return Container(
-      height: 56,
-      color: colorValue == null
-          ? null
-          : Color(colorValue).withValues(alpha: 0.18),
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: Center(
-          child: Text(
-            lesson?.name ?? '—',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: lesson == null ? theme.colorScheme.outline : null,
-            ),
-          ),
+    const defaultColors = [
+      Color(0xFFDCEDE8),
+      Color(0xFFF3DFE8),
+      Color(0xFFFFE7D6),
+      Color(0xFFDDEAF6),
+      Color(0xFFFFF1C9),
+      Color(0xFFE8E1F4),
+    ];
+    final subjectColor = colorValue == null
+        ? lesson == null
+              ? theme.colorScheme.surfaceContainerHighest
+              : defaultColors[lesson.name.codeUnits.fold<int>(
+                      0,
+                      (sum, code) => sum + code,
+                    ) %
+                    defaultColors.length]
+        : Color(colorValue).withValues(alpha: 0.18);
+
+    return Padding(
+      padding: const EdgeInsets.all(2),
+      child: Container(
+        height: 64,
+        decoration: BoxDecoration(
+          color: subjectColor,
+          borderRadius: BorderRadius.circular(8),
         ),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+        child: lesson == null
+            ? Center(
+                child: Icon(
+                  Icons.add,
+                  size: 16,
+                  color: theme.colorScheme.outlineVariant,
+                ),
+              )
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    lesson.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (lesson.room.trim().isNotEmpty)
+                    Text(
+                      lesson.room,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.labelSmall?.copyWith(fontSize: 8),
+                    ),
+                ],
+              ),
       ),
     );
   }
 
-  void _selectDay(String day) {
-    setState(() {
-      selectedDay = day;
-      _isWeeklyView = false;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
-    final lessons = LessonData.lessonsByDay[selectedDay]!;
-    final sortedLessons = List.of(lessons)
-      ..sort((a, b) => a.periodNumber.compareTo(b.periodNumber));
-    final lessonByPeriod = {
-      for (final lesson in sortedLessons) lesson.periodNumber: lesson,
-    };
-    final visiblePeriodCount = _visiblePeriodCount;
-    final periods = List<Lesson?>.generate(
-      visiblePeriodCount,
-      (index) => lessonByPeriod[index + 1],
-    );
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text('時間割'),
+        title: ActiveTermAction(
+          onTermSelected: widget.onTermSelected ?? (_) async {},
+          labelStyle: const TextStyle(
+            color: Colors.black,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         centerTitle: true,
         actions: [
           if (Platform.isAndroid)
@@ -524,217 +573,9 @@ class _ClassScreenState extends State<ClassScreen> {
             ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: SegmentedButton<bool>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: true, label: Text('週表示')),
-                ButtonSegment(value: false, label: Text('日別表示')),
-              ],
-              selected: {_isWeeklyView},
-              onSelectionChanged: (selection) {
-                setState(() {
-                  _isWeeklyView = selection.first;
-                });
-              },
-            ),
-          ),
-          if (!_isWeeklyView)
-            SizedBox(
-              height: 64,
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                scrollDirection: Axis.horizontal,
-                itemCount: _days.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final day = _days[index];
-                  return ChoiceChip(
-                    label: Text('$day曜日'),
-                    selected: selectedDay == day,
-                    onSelected: (_) {
-                      setState(() {
-                        selectedDay = day;
-                      });
-                    },
-                  );
-                },
-              ),
-            ),
-          Expanded(
-            child: _isWeeklyView
-                ? _buildWeeklyView(context)
-                : visiblePeriodCount == 0
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.menu_book_outlined,
-                          size: 48,
-                          color: Theme.of(context).colorScheme.outline,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          '$selectedDay曜日の授業はありません',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 4),
-                        const Text('＋ボタンから授業を登録できます'),
-                      ],
-                    ),
-                  )
-                : ReorderableListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                    itemCount: visiblePeriodCount,
-                    buildDefaultDragHandles: false,
-                    onReorderItem: (oldIndex, newIndex) => _reorderPeriods(
-                      oldIndex: oldIndex,
-                      newIndex: newIndex,
-                      periods: periods,
-                    ),
-                    itemBuilder: (context, index) {
-                      final periodNumber = index + 1;
-                      final lesson = periods[index];
-                      if (lesson == null) {
-                        return Card(
-                          key: ValueKey('empty-period-$periodNumber'),
-                          margin: const EdgeInsets.only(bottom: 12),
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              radius: 60,
-                              child: Text(
-                                '$periodNumber\n限目',
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                            title: const Text('授業を登録'),
-                            trailing: ReorderableDragStartListener(
-                              index: index,
-                              child: const Tooltip(
-                                message: 'ドラッグして順序を変更',
-                                child: Icon(Icons.drag_handle),
-                              ),
-                            ),
-                            onTap: () => _showLessonDialog(periodNumber),
-                            onLongPress: () => _confirmDeleteEmptyPeriod(
-                              periodNumber: periodNumber,
-                              periods: periods,
-                            ),
-                          ),
-                        );
-                      }
-
-                      return Card(
-                        key: ObjectKey(lesson),
-                        margin: const EdgeInsets.only(bottom: 12),
-                        clipBehavior: Clip.antiAlias,
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 10,
-                          ),
-                          leading: CircleAvatar(
-                            radius: 60,
-                            child: Text(
-                              '$periodNumber\n限目',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                height: 1.1,
-                              ),
-                            ),
-                          ),
-                          title: Text(
-                            lesson.name,
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          subtitle: Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (lesson.room.trim().isNotEmpty)
-                                  _LessonDetail(
-                                    icon: Icons.meeting_room_outlined,
-                                    text: '${lesson.room}教室',
-                                  ),
-                                if (lesson.teacher.trim().isNotEmpty) ...[
-                                  const SizedBox(height: 4),
-                                  _LessonDetail(
-                                    icon: Icons.person_outline,
-                                    text: lesson.teacher,
-                                  ),
-                                ],
-                                if (lesson.memo.trim().isNotEmpty) ...[
-                                  const SizedBox(height: 4),
-                                  _LessonDetail(
-                                    icon: Icons.notes_outlined,
-                                    text: lesson.memo,
-                                  ),
-                                ],
-                                if (lesson.belongings.trim().isNotEmpty) ...[
-                                  const SizedBox(height: 4),
-                                  _LessonDetail(
-                                    icon: Icons.backpack_outlined,
-                                    text: lesson.belongings,
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          trailing: ReorderableDragStartListener(
-                            index: index,
-                            child: const Tooltip(
-                              message: 'ドラッグして順序を変更',
-                              child: Icon(Icons.drag_handle),
-                            ),
-                          ),
-                          onTap: () => _editLesson(lesson),
-                          onLongPress: () => _confirmDeleteLesson(
-                            weekday: selectedDay,
-                            lesson: lesson,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      ),
-      floatingActionButton: _isWeeklyView
-          ? null
-          : FloatingActionButton(
-              heroTag: 'addLessonFab',
-              onPressed: _addPeriodBox,
-              child: const Icon(Icons.add),
-            ),
-    );
-  }
-}
-
-class _LessonDetail extends StatelessWidget {
-  const _LessonDetail({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 16, color: Theme.of(context).colorScheme.secondary),
-        const SizedBox(width: 6),
-        Expanded(child: Text(text)),
-      ],
+      body: _days.isEmpty
+          ? const Center(child: Text('授業がある曜日を設定してください'))
+          : _buildWeeklyView(context),
     );
   }
 }

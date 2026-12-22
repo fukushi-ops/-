@@ -8,6 +8,8 @@ class AcademicTerm {
 
   late int schoolYear;
   late String termName;
+  DateTime? startDate;
+  DateTime? endDate;
 }
 
 @collection
@@ -91,6 +93,10 @@ class AppSettings {
   int? selectedTermId;
   bool homeRegistrationFlowHidden = false;
   int? dailyMaxPeriods;
+  bool initialSetupCompleted = false;
+  String activeWeekdaysJson =
+      '["月","火","水","木","金","土","日"]';
+  String periodTimesJson = '{}';
 }
 
 @collection

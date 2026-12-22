@@ -2,17 +2,15 @@ import 'package:my_app/data/repository/attendance_repository.dart';
 
 import '../class/lesson_data.dart';
 
-enum AttendanceStatus { present, absent, late, excused }
+enum AttendanceStatus { absent, earlyLeave, excused }
 
 extension AttendanceStatusLabel on AttendanceStatus {
   String get label {
     switch (this) {
-      case AttendanceStatus.present:
-        return '出席';
       case AttendanceStatus.absent:
         return '欠席';
-      case AttendanceStatus.late:
-        return '遅刻';
+      case AttendanceStatus.earlyLeave:
+        return '早退';
       case AttendanceStatus.excused:
         return '公欠';
     }
@@ -22,30 +20,40 @@ extension AttendanceStatusLabel on AttendanceStatus {
 class AttendanceStorage {
   static Map<String, AttendanceStatus> _statuses = {};
 
-  static int get attendedCount => _statuses.values
-      .where((status) => status == AttendanceStatus.present)
-      .length;
-
-  static int get countedCount => _statuses.values
-      .where((status) => status != AttendanceStatus.excused)
-      .length;
-
-  static double? get attendanceRate =>
-      countedCount == 0 ? null : attendedCount / countedCount;
-
   static AttendanceStatus? statusFor(DateTime date, Lesson lesson) {
     return _statuses[_recordKey(date, lesson)];
+  }
+
+  static List<AttendanceLog> recordsForLesson(Lesson lesson) {
+    final lessonId = lesson.lessonId;
+    if (lessonId == null) return const [];
+
+    return [
+      for (final entry in _statuses.entries)
+        if (entry.key.endsWith(':$lessonId'))
+          AttendanceLog(
+            date: DateTime.parse(entry.key.substring(0, 10)),
+            lesson: lesson,
+            status: entry.value,
+          ),
+    ]..sort((a, b) => b.date.compareTo(a.date));
   }
 
   static Future<void> load() async {
     final records = await AttendanceRepository.load();
 
-    _statuses = {
-      for (final record in records)
-        '${record.date}:${record.lessonId}': AttendanceStatus.values.byName(
-          record.status,
-        ),
-    };
+    _statuses = {};
+    for (final record in records) {
+      final status = switch (record.status) {
+        'absent' => AttendanceStatus.absent,
+        'earlyLeave' => AttendanceStatus.earlyLeave,
+        'excused' => AttendanceStatus.excused,
+        _ => null,
+      };
+      if (status != null) {
+        _statuses['${record.date}:${record.lessonId}'] = status;
+      }
+    }
   }
 
   static Future<void> setStatus(
@@ -54,6 +62,7 @@ class AttendanceStorage {
     AttendanceStatus? status,
   ) async {
     final key = _recordKey(date, lesson);
+    final previousStatus = _statuses[key];
 
     if (status == null) {
       _statuses.remove(key);
@@ -61,11 +70,20 @@ class AttendanceStorage {
       _statuses[key] = status;
     }
 
-    await AttendanceRepository.setStatus(
-      date: date,
-      lesson: lesson,
-      status: status?.name,
-    );
+    try {
+      await AttendanceRepository.setStatus(
+        date: date,
+        lesson: lesson,
+        status: status?.name,
+      );
+    } on Exception {
+      if (previousStatus == null) {
+        _statuses.remove(key);
+      } else {
+        _statuses[key] = previousStatus;
+      }
+      rethrow;
+    }
   }
 
   static String _recordKey(DateTime date, Lesson lesson) {
@@ -77,4 +95,16 @@ class AttendanceStorage {
         '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
     return '$dateKey:$lessonId';
   }
+}
+
+class AttendanceLog {
+  const AttendanceLog({
+    required this.date,
+    required this.lesson,
+    required this.status,
+  });
+
+  final DateTime date;
+  final Lesson lesson;
+  final AttendanceStatus status;
 }

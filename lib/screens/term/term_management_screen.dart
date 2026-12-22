@@ -15,6 +15,7 @@ class TermManagementScreen extends StatefulWidget {
 class _TermManagementScreenState extends State<TermManagementScreen> {
   late Future<List<AcademicTerm>> _termsFuture;
   bool _isCreating = false;
+  final Set<int> _deletingTermIds = {};
 
   @override
   void initState() {
@@ -127,6 +128,46 @@ class _TermManagementScreenState extends State<TermManagementScreen> {
     }
   }
 
+  Future<void> _deleteTerm(AcademicTerm term) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('学期を削除'),
+        content: Text(
+          '「${term.termName}」を削除しますか？\n'
+          'この学期の時間割・科目・課題・出欠記録もすべて削除され、元に戻せません。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('キャンセル'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('すべて削除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deletingTermIds.add(term.id));
+    try {
+      await LessonRepository.deleteTerm(termId: term.id);
+      if (!mounted) return;
+      setState(() {
+        _termsFuture = LessonRepository.loadTerms();
+      });
+      _showMessage('「${term.termName}」と関連データを削除しました。');
+    } on Exception catch (error) {
+      if (mounted) _showMessage('学期を削除できませんでした: $error');
+    } finally {
+      if (mounted) {
+        setState(() => _deletingTermIds.remove(term.id));
+      }
+    }
+  }
+
   void _showMessage(String message) {
     ScaffoldMessenger.of(
       context,
@@ -176,7 +217,27 @@ class _TermManagementScreenState extends State<TermManagementScreen> {
                     subtitle: Text('${term.schoolYear}年度'),
                     trailing: term.id == widget.currentTermId
                         ? const Text('使用中')
-                        : const Icon(Icons.chevron_right),
+                        : Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: '学期を削除',
+                                onPressed: _deletingTermIds.contains(term.id)
+                                    ? null
+                                    : () => _deleteTerm(term),
+                                icon: _deletingTermIds.contains(term.id)
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(Icons.delete_outline),
+                              ),
+                              const Icon(Icons.chevron_right),
+                            ],
+                          ),
                     onTap: () => Navigator.pop<int>(context, term.id),
                   ),
                 ),

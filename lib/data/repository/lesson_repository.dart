@@ -1,4 +1,5 @@
 import 'package:isar_community/isar.dart';
+import 'dart:convert';
 
 import '../../screens/class/lesson_data.dart';
 import '../data_main/isar_models.dart';
@@ -12,6 +13,9 @@ class LessonRepository {
   static String? _activeTermName;
   static bool? _homeRegistrationFlowHidden;
   static int? _dailyMaxPeriods;
+  static bool? _initialSetupCompleted;
+  static List<String>? _activeWeekdays;
+  static Map<int, String>? _periodTimes;
 
   static int get dailyMaxPeriods => _dailyMaxPeriods ?? defaultDailyMaxPeriods;
 
@@ -54,6 +58,104 @@ class LessonRepository {
 
   static void clearDailyMaxPeriodsCache() {
     _dailyMaxPeriods = null;
+  }
+
+  static Future<bool> loadInitialSetupCompleted() async {
+    if (_initialSetupCompleted != null) return _initialSetupCompleted!;
+    try {
+      final settings = await IsarService.instance.appSettings.get(1);
+      _initialSetupCompleted = settings?.initialSetupCompleted ?? false;
+    } on StateError {
+      _initialSetupCompleted = false;
+    }
+    return _initialSetupCompleted!;
+  }
+
+  static Future<void> saveInitialSetupCompleted(bool completed) async {
+    _initialSetupCompleted = completed;
+    final isar = IsarService.instance;
+    await isar.writeTxn(() async {
+      final settings = await isar.appSettings.get(1) ?? (AppSettings()..id = 1);
+      settings.initialSetupCompleted = completed;
+      await isar.appSettings.put(settings);
+    });
+  }
+
+  static Future<List<String>> loadActiveWeekdays() async {
+    if (_activeWeekdays != null) return List<String>.of(_activeWeekdays!);
+    try {
+      final settings = await IsarService.instance.appSettings.get(1);
+      try {
+        final decoded = jsonDecode(
+          settings?.activeWeekdaysJson ?? '["月","火","水","木","金","土","日"]',
+        );
+        if (decoded is List) {
+          _activeWeekdays = decoded
+              .whereType<String>()
+              .where(
+                (day) =>
+                    const ['月', '火', '水', '木', '金', '土', '日'].contains(day),
+              )
+              .toList();
+        }
+      } on FormatException {
+        _activeWeekdays = null;
+      }
+    } on StateError {
+      _activeWeekdays = null;
+    }
+    _activeWeekdays ??= const ['月', '火', '水', '木', '金', '土', '日'];
+    return List<String>.of(_activeWeekdays!);
+  }
+
+  static Future<void> saveActiveWeekdays(List<String> weekdays) async {
+    if (weekdays.isEmpty) {
+      throw ArgumentError.value(weekdays, 'weekdays', '曜日を1つ以上選択してください。');
+    }
+    const order = ['月', '火', '水', '木', '金', '土', '日'];
+    _activeWeekdays = order.where(weekdays.contains).toList();
+    final isar = IsarService.instance;
+    await isar.writeTxn(() async {
+      final settings = await isar.appSettings.get(1) ?? (AppSettings()..id = 1);
+      settings.activeWeekdaysJson = jsonEncode(_activeWeekdays);
+      await isar.appSettings.put(settings);
+    });
+  }
+
+  static Future<Map<int, String>> loadPeriodTimes() async {
+    if (_periodTimes != null) return Map<int, String>.of(_periodTimes!);
+    _periodTimes = {};
+    try {
+      final settings = await IsarService.instance.appSettings.get(1);
+      try {
+        final decoded = jsonDecode(settings?.periodTimesJson ?? '{}');
+        if (decoded is Map) {
+          for (final entry in decoded.entries) {
+            final period = int.tryParse(entry.key.toString());
+            if (period != null && entry.value is String) {
+              _periodTimes![period] = entry.value as String;
+            }
+          }
+        }
+      } on FormatException {
+        _periodTimes = {};
+      }
+    } on StateError {
+      _periodTimes = {};
+    }
+    return Map<int, String>.of(_periodTimes!);
+  }
+
+  static Future<void> savePeriodTimes(Map<int, String> periodTimes) async {
+    _periodTimes = Map<int, String>.of(periodTimes);
+    final isar = IsarService.instance;
+    await isar.writeTxn(() async {
+      final settings = await isar.appSettings.get(1) ?? (AppSettings()..id = 1);
+      settings.periodTimesJson = jsonEncode(
+        periodTimes.map((key, value) => MapEntry(key.toString(), value)),
+      );
+      await isar.appSettings.put(settings);
+    });
   }
 
   static Future<bool> loadHomeRegistrationFlowHidden() async {
@@ -148,6 +250,97 @@ class LessonRepository {
       return yearOrder != 0 ? yearOrder : a.termName.compareTo(b.termName);
     });
     return terms;
+  }
+
+  static Future<void> deleteTerm({required int termId}) async {
+    final isar = IsarService.instance;
+    await isar.writeTxn(() async {
+      final settings = await isar.appSettings.get(1);
+      if (settings?.selectedTermId == termId) {
+        throw StateError('使用中の学期は削除できません。先に別の学期へ切り替えてください。');
+      }
+
+      final term = await isar.academicTerms.get(termId);
+      if (term == null) {
+        throw StateError('削除対象の学期が見つかりません。');
+      }
+
+      final courses = await isar.courseEntitys
+          .filter()
+          .termIdEqualTo(termId)
+          .findAll();
+      final courseIds = courses.map((course) => course.id).toSet();
+      final lessonIds = <int>[];
+      for (final course in courses) {
+        final lessons = await isar.lessonEntitys
+            .filter()
+            .courseIdEqualTo(course.id)
+            .findAll();
+        lessonIds.addAll(lessons.map((lesson) => lesson.id));
+        if (lessons.isNotEmpty) {
+          await isar.lessonEntitys.deleteAll(
+            lessons.map((lesson) => lesson.id).toList(),
+          );
+        }
+
+        final attendance = await isar.attendanceEntitys
+            .filter()
+            .courseIdEqualTo(course.id)
+            .findAll();
+        if (attendance.isNotEmpty) {
+          await isar.attendanceEntitys.deleteAll(
+            attendance.map((record) => record.id).toList(),
+          );
+        }
+      }
+
+      final orphanedAttendance = await isar.attendanceEntitys.where().findAll();
+      final orphanedRecords = orphanedAttendance
+          .where(
+            (record) =>
+                courseIds.contains(record.courseId) ||
+                lessonIds.contains(record.lessonId),
+          )
+          .toList();
+      if (orphanedRecords.isNotEmpty) {
+        await isar.attendanceEntitys.deleteAll(
+          orphanedRecords.map((record) => record.id).toList(),
+        );
+      }
+
+      final tasks = await isar.taskEntitys
+          .filter()
+          .termIdEqualTo(termId)
+          .findAll();
+      for (final task in tasks) {
+        final artifacts = await isar.taskArtifactEntitys
+            .filter()
+            .taskIdEqualTo(task.id)
+            .findAll();
+        if (artifacts.isNotEmpty) {
+          await isar.taskArtifactEntitys.deleteAll(
+            artifacts.map((artifact) => artifact.id).toList(),
+          );
+        }
+      }
+
+      final subjects = await isar.subjectEntitys
+          .filter()
+          .termIdEqualTo(termId)
+          .findAll();
+      if (subjects.isNotEmpty) {
+        await isar.subjectEntitys.deleteAll(
+          subjects.map((subject) => subject.id).toList(),
+        );
+      }
+      if (courses.isNotEmpty) {
+        await isar.courseEntitys.deleteAll(courseIds.toList());
+      }
+      if (tasks.isNotEmpty) {
+        await isar.taskEntitys.deleteAll(tasks.map((task) => task.id).toList());
+      }
+      await isar.academicTerms.delete(termId);
+    });
   }
 
   static Future<bool> termExists({
@@ -259,6 +452,32 @@ class LessonRepository {
 
     _activeTermId = term.id;
     _activeTermName = term.termName;
+  }
+
+  static Future<AcademicTerm?> loadActiveTerm() async {
+    final id = _activeTermId;
+    if (id == null) return null;
+    return IsarService.instance.academicTerms.get(id);
+  }
+
+  static Future<void> saveActiveTermDates({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    if (endDate.isBefore(startDate)) {
+      throw ArgumentError.value(endDate, 'endDate', '終了日は開始日より後に設定してください。');
+    }
+    final id = activeTermId;
+    final isar = IsarService.instance;
+    await isar.writeTxn(() async {
+      final term = await isar.academicTerms.get(id);
+      if (term == null) {
+        throw StateError('現在の学期が見つかりません。');
+      }
+      term.startDate = startDate;
+      term.endDate = endDate;
+      await isar.academicTerms.put(term);
+    });
   }
 
   static Future<Map<String, List<Lesson>>> loadLessons({
@@ -438,31 +657,41 @@ class LessonRepository {
     required String weekday,
     required List<Lesson> lessons,
   }) async {
+    await updateWeeklyLessonPeriods(lessonsByDay: {weekday: lessons});
+  }
+
+  static Future<void> updateWeeklyLessonPeriods({
+    required Map<String, List<Lesson>> lessonsByDay,
+  }) async {
     final isar = IsarService.instance;
     await isar.writeTxn(() async {
       final entities = <LessonEntity>[];
-      for (final lesson in lessons) {
-        final courseId = lesson.courseId;
-        final lessonId = lesson.lessonId;
-        if (courseId == null || lessonId == null) {
-          throw StateError('更新対象の授業IDがありません。');
-        }
+      for (final entry in lessonsByDay.entries) {
+        for (final lesson in entry.value) {
+          final courseId = lesson.courseId;
+          final lessonId = lesson.lessonId;
+          if (courseId == null || lessonId == null) {
+            throw StateError('更新対象の授業IDがありません。');
+          }
 
-        final course = await isar.courseEntitys.get(courseId);
-        final lessonEntity = await isar.lessonEntitys.get(lessonId);
-        if (course == null ||
-            lessonEntity == null ||
-            lessonEntity.courseId != courseId) {
-          throw StateError('更新対象の授業が見つかりません。');
-        }
+          final course = await isar.courseEntitys.get(courseId);
+          final lessonEntity = await isar.lessonEntitys.get(lessonId);
+          if (course == null ||
+              lessonEntity == null ||
+              lessonEntity.courseId != courseId) {
+            throw StateError('更新対象の授業が見つかりません。');
+          }
 
-        lessonEntity
-          ..weekday = weekday
-          ..periodNumber = lesson.periodNumber;
-        entities.add(lessonEntity);
+          lessonEntity
+            ..weekday = entry.key
+            ..periodNumber = lesson.periodNumber;
+          entities.add(lessonEntity);
+        }
       }
 
-      await isar.lessonEntitys.putAll(entities);
+      if (entities.isNotEmpty) {
+        await isar.lessonEntitys.putAll(entities);
+      }
     });
   }
 
@@ -475,14 +704,50 @@ class LessonRepository {
 
     final isar = IsarService.instance;
     await isar.writeTxn(() async {
+      final course = await isar.courseEntitys.get(courseId);
       final lessonEntity = await isar.lessonEntitys.get(lessonId);
 
-      if (lessonEntity == null || lessonEntity.courseId != courseId) {
+      if (course == null ||
+          lessonEntity == null ||
+          lessonEntity.courseId != courseId) {
         throw StateError('削除対象の授業が見つかりません。');
       }
 
+      final attendance = await isar.attendanceEntitys
+          .filter()
+          .lessonIdEqualTo(lessonId)
+          .findAll();
+      if (attendance.isNotEmpty) {
+        await isar.attendanceEntitys.deleteAll(
+          attendance.map((record) => record.id).toList(),
+        );
+      }
       await isar.lessonEntitys.delete(lessonId);
       await isar.courseEntitys.delete(courseId);
+
+      final remainingCourses = await isar.courseEntitys
+          .filter()
+          .termIdEqualTo(course.termId)
+          .findAll();
+      final remainingTasks = await isar.taskEntitys
+          .filter()
+          .termIdEqualTo(course.termId)
+          .findAll();
+      if (!remainingCourses.any((item) => item.name == course.name) &&
+          !remainingTasks.any((item) => item.subject == course.name)) {
+        final subjects = await isar.subjectEntitys
+            .filter()
+            .termIdEqualTo(course.termId)
+            .findAll();
+        final unusedSubjects = subjects
+            .where((subject) => subject.name == course.name)
+            .toList();
+        if (unusedSubjects.isNotEmpty) {
+          await isar.subjectEntitys.deleteAll(
+            unusedSubjects.map((subject) => subject.id).toList(),
+          );
+        }
+      }
     });
   }
 }

@@ -16,7 +16,7 @@ void main() {
     LessonRepository.clearDailyMaxPeriodsCache();
   });
 
-  testWidgets('設定したコマ数を各曜日の時間割に表示する', (tester) async {
+  testWidgets('週表示に設定したコマ数と全曜日を表示する', (tester) async {
     tester.view.physicalSize = const Size(1000, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -25,28 +25,16 @@ void main() {
     await LessonRepository.saveDailyMaxPeriods(4);
     await tester.pumpWidget(MaterialApp(home: const ClassScreen()));
     await tester.pumpAndSettle();
-    expect(find.text('時間割'), findsOneWidget);
-    await tester.tap(find.text('日別表示'));
-    await tester.pumpAndSettle();
-
+    expect(find.byTooltip('学年・学期を切り替える'), findsOneWidget);
     for (final day in ['月', '火', '水', '木', '金', '土', '日']) {
-      if (day != '月') {
-        await tester.tap(find.text('$day曜日'));
-        await tester.pumpAndSettle();
-      }
-      expect(find.text('授業を登録'), findsNWidgets(4), reason: '$day曜日');
+      expect(find.text(day), findsOneWidget);
     }
-
-    await tester.tap(find.text('月曜日'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pumpAndSettle();
-
-    expect(find.text('授業を登録'), findsNWidgets(5));
-    expect(find.byType(Dismissible), findsNothing);
+    expect(find.text('4'), findsOneWidget);
+    expect(find.text('日別表示'), findsNothing);
+    expect(find.byTooltip('全曜日に時限を追加'), findsNothing);
   });
 
-  testWidgets('日別表示で授業と空きコマを長押しして削除確認できる', (tester) async {
+  testWidgets('週表示で授業を長押しして削除確認できる', (tester) async {
     tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -66,17 +54,9 @@ void main() {
     );
     await tester.pumpWidget(MaterialApp(home: const ClassScreen()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('日別表示'));
-    await tester.pumpAndSettle();
 
-    expect(find.text('山田先生'), findsOneWidget);
-    expect(find.text('ノートを持参'), findsOneWidget);
-    expect(find.text('教科書、筆箱'), findsOneWidget);
-    final lessonCard = find.ancestor(
-      of: find.text('数学'),
-      matching: find.byType(Card),
-    );
-    expect(tester.widget<Card>(lessonCard).color, isNull);
+    expect(find.text('日別表示'), findsNothing);
+    expect(find.text('数学'), findsOneWidget);
 
     await tester.longPress(find.text('数学'));
     await tester.pumpAndSettle();
@@ -84,13 +64,6 @@ void main() {
     await tester.tap(find.text('キャンセル'));
     await tester.pumpAndSettle();
     expect(find.text('数学'), findsOneWidget);
-
-    await tester.longPress(find.text('授業を登録'));
-    await tester.pumpAndSettle();
-    expect(find.text('空欄の限目を削除'), findsOneWidget);
-    await tester.tap(find.text('キャンセル'));
-    await tester.pumpAndSettle();
-    expect(find.text('授業を登録'), findsOneWidget);
   });
 
   testWidgets('週表示でも授業を長押しして削除確認できる', (tester) async {
@@ -110,7 +83,9 @@ void main() {
       find.byWidgetPredicate(
         (widget) =>
             widget is Container &&
-            widget.color == const Color(0xFFFFB74D).withValues(alpha: 0.18),
+            widget.decoration is BoxDecoration &&
+            (widget.decoration! as BoxDecoration).color ==
+                const Color(0xFFFFB74D).withValues(alpha: 0.18),
       ),
       findsOneWidget,
     );
@@ -122,7 +97,7 @@ void main() {
     expect(find.text('英語'), findsOneWidget);
   });
 
-  testWidgets('週表示から曜日を選ぶと日別表示へ切り替わる', (tester) async {
+  testWidgets('週表示から曜日別の直接編集と時限の並べ替えができる表示を行う', (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -136,30 +111,14 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: const ClassScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.text('週表示'), findsOneWidget);
+    expect(find.text('日別表示'), findsNothing);
+    expect(find.text('週表示'), findsNothing);
     expect(find.text('火'), findsOneWidget);
     expect(find.text('火曜日'), findsNothing);
-    expect(find.text('2限'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
     expect(find.text('数学'), findsOneWidget);
-    expect(
-      tester.getSize(find.byType(Table)).width,
-      lessThanOrEqualTo(tester.view.physicalSize.width),
-    );
-    expect(
-      tester.getTopLeft(find.text('月')).dy,
-      tester.getTopLeft(find.text('火')).dy,
-    );
-    expect(
-      tester.getTopLeft(find.text('時限')).dx,
-      lessThan(tester.getTopLeft(find.text('月')).dx),
-    );
-
-    await tester.tap(find.text('火'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('日別表示'), findsOneWidget);
-    expect(find.text('火曜日'), findsOneWidget);
-    expect(find.text('授業を登録'), findsOneWidget);
-    expect(find.text('数学'), findsOneWidget);
+    expect(find.text('火曜日'), findsNothing);
+    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.byTooltip('ドラッグして週全体の時限を並べ替え'), findsNWidgets(2));
   });
 }

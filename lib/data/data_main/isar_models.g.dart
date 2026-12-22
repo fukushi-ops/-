@@ -17,13 +17,23 @@ const AcademicTermSchema = CollectionSchema(
   name: r'AcademicTerm',
   id: -816921501897291405,
   properties: {
-    r'schoolYear': PropertySchema(
+    r'endDate': PropertySchema(
       id: 0,
+      name: r'endDate',
+      type: IsarType.dateTime,
+    ),
+    r'schoolYear': PropertySchema(
+      id: 1,
       name: r'schoolYear',
       type: IsarType.long,
     ),
+    r'startDate': PropertySchema(
+      id: 2,
+      name: r'startDate',
+      type: IsarType.dateTime,
+    ),
     r'termName': PropertySchema(
-      id: 1,
+      id: 3,
       name: r'termName',
       type: IsarType.string,
     ),
@@ -60,8 +70,10 @@ void _academicTermSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeLong(offsets[0], object.schoolYear);
-  writer.writeString(offsets[1], object.termName);
+  writer.writeDateTime(offsets[0], object.endDate);
+  writer.writeLong(offsets[1], object.schoolYear);
+  writer.writeDateTime(offsets[2], object.startDate);
+  writer.writeString(offsets[3], object.termName);
 }
 
 AcademicTerm _academicTermDeserialize(
@@ -71,9 +83,11 @@ AcademicTerm _academicTermDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = AcademicTerm();
+  object.endDate = reader.readDateTimeOrNull(offsets[0]);
   object.id = id;
-  object.schoolYear = reader.readLong(offsets[0]);
-  object.termName = reader.readString(offsets[1]);
+  object.schoolYear = reader.readLong(offsets[1]);
+  object.startDate = reader.readDateTimeOrNull(offsets[2]);
+  object.termName = reader.readString(offsets[3]);
   return object;
 }
 
@@ -85,8 +99,12 @@ P _academicTermDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readLong(offset)) as P;
+      return (reader.readDateTimeOrNull(offset)) as P;
     case 1:
+      return (reader.readLong(offset)) as P;
+    case 2:
+      return (reader.readDateTimeOrNull(offset)) as P;
+    case 3:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -193,6 +211,79 @@ extension AcademicTermQueryWhere
 
 extension AcademicTermQueryFilter
     on QueryBuilder<AcademicTerm, AcademicTerm, QFilterCondition> {
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterFilterCondition>
+  endDateIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'endDate'),
+      );
+    });
+  }
+
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterFilterCondition>
+  endDateIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'endDate'),
+      );
+    });
+  }
+
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterFilterCondition>
+  endDateEqualTo(DateTime? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'endDate', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterFilterCondition>
+  endDateGreaterThan(DateTime? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'endDate',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterFilterCondition>
+  endDateLessThan(DateTime? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'endDate',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterFilterCondition>
+  endDateBetween(
+    DateTime? lower,
+    DateTime? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'endDate',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
   QueryBuilder<AcademicTerm, AcademicTerm, QAfterFilterCondition> idEqualTo(
     Id value,
   ) {
@@ -298,6 +389,79 @@ extension AcademicTermQueryFilter
       return query.addFilterCondition(
         FilterCondition.between(
           property: r'schoolYear',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterFilterCondition>
+  startDateIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'startDate'),
+      );
+    });
+  }
+
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterFilterCondition>
+  startDateIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'startDate'),
+      );
+    });
+  }
+
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterFilterCondition>
+  startDateEqualTo(DateTime? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'startDate', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterFilterCondition>
+  startDateGreaterThan(DateTime? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'startDate',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterFilterCondition>
+  startDateLessThan(DateTime? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'startDate',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterFilterCondition>
+  startDateBetween(
+    DateTime? lower,
+    DateTime? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'startDate',
           lower: lower,
           includeLower: includeLower,
           upper: upper,
@@ -457,6 +621,18 @@ extension AcademicTermQueryLinks
 
 extension AcademicTermQuerySortBy
     on QueryBuilder<AcademicTerm, AcademicTerm, QSortBy> {
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterSortBy> sortByEndDate() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'endDate', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterSortBy> sortByEndDateDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'endDate', Sort.desc);
+    });
+  }
+
   QueryBuilder<AcademicTerm, AcademicTerm, QAfterSortBy> sortBySchoolYear() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'schoolYear', Sort.asc);
@@ -467,6 +643,18 @@ extension AcademicTermQuerySortBy
   sortBySchoolYearDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'schoolYear', Sort.desc);
+    });
+  }
+
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterSortBy> sortByStartDate() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'startDate', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterSortBy> sortByStartDateDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'startDate', Sort.desc);
     });
   }
 
@@ -485,6 +673,18 @@ extension AcademicTermQuerySortBy
 
 extension AcademicTermQuerySortThenBy
     on QueryBuilder<AcademicTerm, AcademicTerm, QSortThenBy> {
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterSortBy> thenByEndDate() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'endDate', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterSortBy> thenByEndDateDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'endDate', Sort.desc);
+    });
+  }
+
   QueryBuilder<AcademicTerm, AcademicTerm, QAfterSortBy> thenById() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'id', Sort.asc);
@@ -510,6 +710,18 @@ extension AcademicTermQuerySortThenBy
     });
   }
 
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterSortBy> thenByStartDate() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'startDate', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AcademicTerm, AcademicTerm, QAfterSortBy> thenByStartDateDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'startDate', Sort.desc);
+    });
+  }
+
   QueryBuilder<AcademicTerm, AcademicTerm, QAfterSortBy> thenByTermName() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'termName', Sort.asc);
@@ -525,9 +737,21 @@ extension AcademicTermQuerySortThenBy
 
 extension AcademicTermQueryWhereDistinct
     on QueryBuilder<AcademicTerm, AcademicTerm, QDistinct> {
+  QueryBuilder<AcademicTerm, AcademicTerm, QDistinct> distinctByEndDate() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'endDate');
+    });
+  }
+
   QueryBuilder<AcademicTerm, AcademicTerm, QDistinct> distinctBySchoolYear() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'schoolYear');
+    });
+  }
+
+  QueryBuilder<AcademicTerm, AcademicTerm, QDistinct> distinctByStartDate() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'startDate');
     });
   }
 
@@ -548,9 +772,21 @@ extension AcademicTermQueryProperty
     });
   }
 
+  QueryBuilder<AcademicTerm, DateTime?, QQueryOperations> endDateProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'endDate');
+    });
+  }
+
   QueryBuilder<AcademicTerm, int, QQueryOperations> schoolYearProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'schoolYear');
+    });
+  }
+
+  QueryBuilder<AcademicTerm, DateTime?, QQueryOperations> startDateProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'startDate');
     });
   }
 
@@ -8085,18 +8321,33 @@ const AppSettingsSchema = CollectionSchema(
   name: r'AppSettings',
   id: -5633561779022347008,
   properties: {
-    r'dailyMaxPeriods': PropertySchema(
+    r'activeWeekdaysJson': PropertySchema(
       id: 0,
+      name: r'activeWeekdaysJson',
+      type: IsarType.string,
+    ),
+    r'dailyMaxPeriods': PropertySchema(
+      id: 1,
       name: r'dailyMaxPeriods',
       type: IsarType.long,
     ),
     r'homeRegistrationFlowHidden': PropertySchema(
-      id: 1,
+      id: 2,
       name: r'homeRegistrationFlowHidden',
       type: IsarType.bool,
     ),
+    r'initialSetupCompleted': PropertySchema(
+      id: 3,
+      name: r'initialSetupCompleted',
+      type: IsarType.bool,
+    ),
+    r'periodTimesJson': PropertySchema(
+      id: 4,
+      name: r'periodTimesJson',
+      type: IsarType.string,
+    ),
     r'selectedTermId': PropertySchema(
-      id: 2,
+      id: 5,
       name: r'selectedTermId',
       type: IsarType.long,
     ),
@@ -8123,6 +8374,8 @@ int _appSettingsEstimateSize(
   Map<Type, List<int>> allOffsets,
 ) {
   var bytesCount = offsets.last;
+  bytesCount += 3 + object.activeWeekdaysJson.length * 3;
+  bytesCount += 3 + object.periodTimesJson.length * 3;
   return bytesCount;
 }
 
@@ -8132,9 +8385,12 @@ void _appSettingsSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeLong(offsets[0], object.dailyMaxPeriods);
-  writer.writeBool(offsets[1], object.homeRegistrationFlowHidden);
-  writer.writeLong(offsets[2], object.selectedTermId);
+  writer.writeString(offsets[0], object.activeWeekdaysJson);
+  writer.writeLong(offsets[1], object.dailyMaxPeriods);
+  writer.writeBool(offsets[2], object.homeRegistrationFlowHidden);
+  writer.writeBool(offsets[3], object.initialSetupCompleted);
+  writer.writeString(offsets[4], object.periodTimesJson);
+  writer.writeLong(offsets[5], object.selectedTermId);
 }
 
 AppSettings _appSettingsDeserialize(
@@ -8144,10 +8400,13 @@ AppSettings _appSettingsDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = AppSettings();
-  object.dailyMaxPeriods = reader.readLongOrNull(offsets[0]);
-  object.homeRegistrationFlowHidden = reader.readBool(offsets[1]);
+  object.activeWeekdaysJson = reader.readString(offsets[0]);
+  object.dailyMaxPeriods = reader.readLongOrNull(offsets[1]);
+  object.homeRegistrationFlowHidden = reader.readBool(offsets[2]);
   object.id = id;
-  object.selectedTermId = reader.readLongOrNull(offsets[2]);
+  object.initialSetupCompleted = reader.readBool(offsets[3]);
+  object.periodTimesJson = reader.readString(offsets[4]);
+  object.selectedTermId = reader.readLongOrNull(offsets[5]);
   return object;
 }
 
@@ -8159,10 +8418,16 @@ P _appSettingsDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 1:
-      return (reader.readBool(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 2:
+      return (reader.readBool(offset)) as P;
+    case 3:
+      return (reader.readBool(offset)) as P;
+    case 4:
+      return (reader.readString(offset)) as P;
+    case 5:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -8269,6 +8534,147 @@ extension AppSettingsQueryWhere
 
 extension AppSettingsQueryFilter
     on QueryBuilder<AppSettings, AppSettings, QFilterCondition> {
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  activeWeekdaysJsonEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'activeWeekdaysJson',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  activeWeekdaysJsonGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'activeWeekdaysJson',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  activeWeekdaysJsonLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'activeWeekdaysJson',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  activeWeekdaysJsonBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'activeWeekdaysJson',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  activeWeekdaysJsonStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'activeWeekdaysJson',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  activeWeekdaysJsonEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'activeWeekdaysJson',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  activeWeekdaysJsonContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'activeWeekdaysJson',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  activeWeekdaysJsonMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'activeWeekdaysJson',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  activeWeekdaysJsonIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'activeWeekdaysJson', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  activeWeekdaysJsonIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'activeWeekdaysJson', value: ''),
+      );
+    });
+  }
+
   QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
   dailyMaxPeriodsIsNull() {
     return QueryBuilder.apply(this, (query) {
@@ -8414,6 +8820,159 @@ extension AppSettingsQueryFilter
   }
 
   QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  initialSetupCompletedEqualTo(bool value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'initialSetupCompleted',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  periodTimesJsonEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'periodTimesJson',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  periodTimesJsonGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'periodTimesJson',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  periodTimesJsonLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'periodTimesJson',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  periodTimesJsonBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'periodTimesJson',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  periodTimesJsonStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'periodTimesJson',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  periodTimesJsonEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'periodTimesJson',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  periodTimesJsonContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'periodTimesJson',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  periodTimesJsonMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'periodTimesJson',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  periodTimesJsonIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'periodTimesJson', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  periodTimesJsonIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'periodTimesJson', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
   selectedTermIdIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -8495,6 +9054,20 @@ extension AppSettingsQueryLinks
 
 extension AppSettingsQuerySortBy
     on QueryBuilder<AppSettings, AppSettings, QSortBy> {
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  sortByActiveWeekdaysJson() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'activeWeekdaysJson', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  sortByActiveWeekdaysJsonDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'activeWeekdaysJson', Sort.desc);
+    });
+  }
+
   QueryBuilder<AppSettings, AppSettings, QAfterSortBy> sortByDailyMaxPeriods() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'dailyMaxPeriods', Sort.asc);
@@ -8522,6 +9095,33 @@ extension AppSettingsQuerySortBy
     });
   }
 
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  sortByInitialSetupCompleted() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'initialSetupCompleted', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  sortByInitialSetupCompletedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'initialSetupCompleted', Sort.desc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy> sortByPeriodTimesJson() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'periodTimesJson', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  sortByPeriodTimesJsonDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'periodTimesJson', Sort.desc);
+    });
+  }
+
   QueryBuilder<AppSettings, AppSettings, QAfterSortBy> sortBySelectedTermId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'selectedTermId', Sort.asc);
@@ -8538,6 +9138,20 @@ extension AppSettingsQuerySortBy
 
 extension AppSettingsQuerySortThenBy
     on QueryBuilder<AppSettings, AppSettings, QSortThenBy> {
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  thenByActiveWeekdaysJson() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'activeWeekdaysJson', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  thenByActiveWeekdaysJsonDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'activeWeekdaysJson', Sort.desc);
+    });
+  }
+
   QueryBuilder<AppSettings, AppSettings, QAfterSortBy> thenByDailyMaxPeriods() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'dailyMaxPeriods', Sort.asc);
@@ -8577,6 +9191,33 @@ extension AppSettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  thenByInitialSetupCompleted() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'initialSetupCompleted', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  thenByInitialSetupCompletedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'initialSetupCompleted', Sort.desc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy> thenByPeriodTimesJson() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'periodTimesJson', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  thenByPeriodTimesJsonDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'periodTimesJson', Sort.desc);
+    });
+  }
+
   QueryBuilder<AppSettings, AppSettings, QAfterSortBy> thenBySelectedTermId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'selectedTermId', Sort.asc);
@@ -8594,6 +9235,16 @@ extension AppSettingsQuerySortThenBy
 extension AppSettingsQueryWhereDistinct
     on QueryBuilder<AppSettings, AppSettings, QDistinct> {
   QueryBuilder<AppSettings, AppSettings, QDistinct>
+  distinctByActiveWeekdaysJson({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'activeWeekdaysJson',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QDistinct>
   distinctByDailyMaxPeriods() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'dailyMaxPeriods');
@@ -8604,6 +9255,24 @@ extension AppSettingsQueryWhereDistinct
   distinctByHomeRegistrationFlowHidden() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'homeRegistrationFlowHidden');
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QDistinct>
+  distinctByInitialSetupCompleted() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'initialSetupCompleted');
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QDistinct> distinctByPeriodTimesJson({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'periodTimesJson',
+        caseSensitive: caseSensitive,
+      );
     });
   }
 
@@ -8622,6 +9291,13 @@ extension AppSettingsQueryProperty
     });
   }
 
+  QueryBuilder<AppSettings, String, QQueryOperations>
+  activeWeekdaysJsonProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'activeWeekdaysJson');
+    });
+  }
+
   QueryBuilder<AppSettings, int?, QQueryOperations> dailyMaxPeriodsProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'dailyMaxPeriods');
@@ -8632,6 +9308,20 @@ extension AppSettingsQueryProperty
   homeRegistrationFlowHiddenProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'homeRegistrationFlowHidden');
+    });
+  }
+
+  QueryBuilder<AppSettings, bool, QQueryOperations>
+  initialSetupCompletedProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'initialSetupCompleted');
+    });
+  }
+
+  QueryBuilder<AppSettings, String, QQueryOperations>
+  periodTimesJsonProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'periodTimesJson');
     });
   }
 

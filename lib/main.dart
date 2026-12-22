@@ -51,6 +51,16 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        appBarTheme: const AppBarTheme(
+          centerTitle: true,
+          titleTextStyle: TextStyle(
+            color: Colors.black,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
       locale: const Locale('ja', 'JP'),
       supportedLocales: const [Locale('ja', 'JP')],
       localizationsDelegates: const [
@@ -100,7 +110,20 @@ class _AppStartupState extends State<_AppStartup> {
           );
         }
 
-        return const MainScreen(userName: 'XXXさん');
+        return FutureBuilder<bool>(
+          future: LessonRepository.loadInitialSetupCompleted(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              );
+            }
+            return MainScreen(
+              userName: 'XXXさん',
+              initialIndex: snapshot.data == true ? 0 : 4,
+            );
+          },
+        );
       },
     );
   }

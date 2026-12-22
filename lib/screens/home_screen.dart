@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../services/simple_notification_service.dart';
 import '../widgets/active_term_action.dart';
-import '../widgets/home_registration_flow.dart';
 import 'class/lesson_data.dart';
 import 'task/task_data.dart';
 
@@ -107,11 +106,6 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              HomeRegistrationFlow(
-                onSelectTab: widget.onSelectTab,
-                refreshToken: widget.refreshToken,
-              ),
-              const SizedBox(height: 20),
               // =========================
               // 今日の授業
               // =========================
@@ -121,7 +115,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF7F3F4),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.blue, width: 2),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -266,7 +259,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF7F3F4),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.red, width: 2),
                 ),
                 child: Column(
                   children: [
@@ -342,7 +334,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF7F3F4),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.blue, width: 2),
                 ),
                 child: Column(
                   children: [

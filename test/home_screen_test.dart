@@ -8,7 +8,7 @@ void main() {
     TaskData.tasks = [];
   });
 
-  testWidgets('ホームでは期間切替と登録案内を表示し、設定ボタンは表示しない', (tester) async {
+  testWidgets('ホームでは期間切替を表示し、初期設定案内と設定ボタンは表示しない', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: HomeScreen(
@@ -24,11 +24,8 @@ void main() {
     expect(find.text('おはよう、テスト'), findsNothing);
     expect(find.byTooltip('設定'), findsNothing);
     expect(tester.widget<Text>(find.text('期間')).style?.fontSize, 18);
-    expect(find.text('初期設定'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('初期設定')).dy,
-      lessThan(tester.getTopLeft(find.textContaining('今日の授業')).dy),
-    );
+    expect(find.text('初期設定'), findsNothing);
+    expect(find.textContaining('今日の授業'), findsOneWidget);
   });
 
   testWidgets('ホームの課題欄には未提出の高優先度課題だけを表示する', (tester) async {

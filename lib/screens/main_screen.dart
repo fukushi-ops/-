@@ -10,23 +10,27 @@ import '../services/home_widget_service.dart';
 import '../services/simple_notification_service.dart';
 import 'task/assignment_screen.dart';
 import 'task/task_data.dart';
+import 'settings_screen.dart';
+import 'otherscreen/attendance_screen.dart';
 
 class MainScreen extends StatefulWidget {
   final String userName;
+  final int initialIndex;
 
-  const MainScreen({super.key, required this.userName});
+  const MainScreen({super.key, required this.userName, this.initialIndex = 0});
 
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
 
 class _MainScreenState extends State<MainScreen> {
-  int _selectedIndex = 0;
+  late int _selectedIndex;
   int _homeRefreshToken = 0;
 
   @override
   void initState() {
     super.initState();
+    _selectedIndex = widget.initialIndex;
     TaskData.changed.addListener(_refreshWidget);
     HomeWidgetService.refreshInBackground();
   }
@@ -83,8 +87,17 @@ class _MainScreenState extends State<MainScreen> {
         onSelectTab: _selectTab,
         refreshToken: _homeRefreshToken,
       ),
-      const ClassScreen(),
+      ClassScreen(refreshToken: _homeRefreshToken, onTermSelected: _selectTerm),
       const AssignmentScreen(),
+      const AttendanceScreen(),
+      SettingsScreen(
+        onSelectTab: _selectTab,
+        refreshToken: _homeRefreshToken,
+        onTermSelected: _selectTerm,
+        onSetupCompleted: () {
+          setState(() => _homeRefreshToken++);
+        },
+      ),
     ];
 
     return Scaffold(
@@ -100,6 +113,14 @@ class _MainScreenState extends State<MainScreen> {
             label: '時間割',
           ),
           BottomNavigationBarItem(icon: Icon(Icons.description), label: '課題'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.event_busy_outlined),
+            label: '欠席記録',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.settings_outlined),
+            label: '設定',
+          ),
         ],
       ),
     );
