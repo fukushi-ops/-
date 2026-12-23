@@ -9,6 +9,8 @@ import '../screens/task/task_data.dart';
 
 class HomeWidgetService {
   static const _providerName = 'com.example.my_app.HomeWidgetProvider';
+  static const _iosWidgetName = 'TimetableHomeWidget';
+  static const _iosAppGroupId = 'YOUR_APP_GROUP_ID';
 
   static String encodeTasks(List<Task> tasks) {
     final pendingTasks =
@@ -51,22 +53,29 @@ class HomeWidgetService {
   }
 
   static void refreshInBackground() {
-    if (!Platform.isAndroid) return;
+    if (!Platform.isAndroid && !Platform.isIOS) return;
+
     refresh().catchError((Object error, StackTrace stackTrace) {
       FlutterError.reportError(
         FlutterErrorDetails(
           exception: error,
           stack: stackTrace,
           library: 'home screen widget',
-          context: ErrorDescription('while refreshing the Android widget'),
+          context: ErrorDescription('while refreshing a home screen widget'),
         ),
       );
     });
   }
 
   static Future<void> refresh() async {
-    if (!Platform.isAndroid) return;
+    if (!Platform.isAndroid && !Platform.isIOS) return;
 
+    if (Platform.isIOS) {
+      final configured = await HomeWidget.setAppGroupId(_iosAppGroupId);
+      if (configured == false) {
+        throw StateError('iOSウィジェットのApp Groupsを設定できませんでした。');
+      }
+    }
     final tasksSaved = await HomeWidget.saveWidgetData<String>(
       'widget_tasks',
       encodeTasks(TaskData.tasks),
@@ -84,7 +93,8 @@ class HomeWidgetService {
     }
 
     final updated = await HomeWidget.updateWidget(
-      qualifiedAndroidName: _providerName,
+      qualifiedAndroidName: Platform.isAndroid ? _providerName : null,
+      iOSName: Platform.isIOS ? _iosWidgetName : null,
     );
     if (updated == false) {
       throw StateError('ホーム画面ウィジェットを更新できませんでした。');

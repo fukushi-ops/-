@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as timezone_data;
@@ -20,12 +18,14 @@ class NotificationService {
   static bool _timeZoneInitialized = false;
 
   static Future<void> initialize() async {
-    if (!Platform.isAndroid) {
-      return;
-    }
-
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+
+      iOS: DarwinInitializationSettings(
+        requestAlertPermission: true,
+        requestBadgePermission: true,
+        requestSoundPermission: true,
+      ),
     );
 
     await notifications.initialize(settings: settings);
@@ -38,20 +38,12 @@ class NotificationService {
   }
 
   static Future<void> syncTaskDeadlineNotifications(List<Task> tasks) async {
-    if (!Platform.isAndroid) {
-      return;
-    }
-
     for (final task in tasks) {
       await updateTaskDeadlineNotification(task);
     }
   }
 
   static Future<void> updateTaskDeadlineNotification(Task task) async {
-    if (!Platform.isAndroid) {
-      return;
-    }
-
     final taskId = task.id;
     if (taskId == null) {
       throw StateError('通知を設定する課題のIDがありません。');
@@ -76,7 +68,6 @@ class NotificationService {
     if (times.isEmpty) {
       return;
     }
-
     final parsedDeadline = DateTime.parse(task.deadline.trim());
     final dueDay = DateTime(
       parsedDeadline.year,
@@ -115,6 +106,7 @@ class NotificationService {
             importance: Importance.high,
             priority: Priority.high,
           ),
+          iOS: DarwinNotificationDetails(),
         ),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
@@ -122,10 +114,6 @@ class NotificationService {
   }
 
   static Future<void> cancelTaskDeadlineNotifications(Task task) async {
-    if (!Platform.isAndroid) {
-      return;
-    }
-
     final taskId = task.id;
     if (taskId == null) {
       throw StateError('通知を解除する課題のIDがありません。');
@@ -260,10 +248,6 @@ class NotificationService {
   }
 
   static Future<void> showTestNotification() async {
-    if (!Platform.isAndroid) {
-      return;
-    }
-
     await notifications.show(
       id: 0,
       title: 'テスト通知',
@@ -275,6 +259,7 @@ class NotificationService {
           importance: Importance.max,
           priority: Priority.high,
         ),
+        iOS: DarwinNotificationDetails(),
       ),
     );
   }

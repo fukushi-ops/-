@@ -565,12 +565,11 @@ class _ClassScreenState extends State<ClassScreen> {
         ),
         centerTitle: true,
         actions: [
-          if (Platform.isAndroid)
-            IconButton(
-              onPressed: _importTimetable,
-              tooltip: '画像から時間割を取り込む',
-              icon: const Icon(Icons.image_search_outlined),
-            ),
+          IconButton(
+            onPressed: _importTimetable,
+            tooltip: '画像から時間割を取り込む',
+            icon: const Icon(Icons.image_search_outlined),
+          ),
         ],
       ),
       body: _days.isEmpty
