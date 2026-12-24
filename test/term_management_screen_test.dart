@@ -78,7 +78,19 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('期間を追加'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '後期');
+    await tester.enterText(
+      find.byWidgetPredicate(
+        (widget) => widget is TextField && widget.decoration?.labelText == '年度',
+      ),
+      '2027',
+    );
+    await tester.enterText(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField && widget.decoration?.labelText == '期間名',
+      ),
+      '後期',
+    );
     await tester.tap(find.widgetWithText(FilledButton, '作成'));
     await tester.pumpAndSettle();
 
@@ -89,9 +101,9 @@ void main() {
     expect((await isar.courseEntitys.get(courseId))?.termId, currentTermId);
     expect((await isar.subjectEntitys.get(subjectId))?.termId, currentTermId);
     expect((await isar.taskEntitys.get(taskId))?.termId, currentTermId);
-    expect(
-      (await LessonRepository.loadTerms()).any((term) => term.termName == '後期'),
-      isTrue,
+    final addedTerm = (await LessonRepository.loadTerms()).firstWhere(
+      (term) => term.termName == '後期',
     );
+    expect(addedTerm.schoolYear, 2027);
   });
 }

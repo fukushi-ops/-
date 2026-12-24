@@ -489,22 +489,10 @@ class _ClassScreenState extends State<ClassScreen> {
   Widget _weeklyLessonCell(BuildContext context, Lesson? lesson) {
     final theme = Theme.of(context);
     final colorValue = lesson?.colorValue;
-    const defaultColors = [
-      Color(0xFFDCEDE8),
-      Color(0xFFF3DFE8),
-      Color(0xFFFFE7D6),
-      Color(0xFFDDEAF6),
-      Color(0xFFFFF1C9),
-      Color(0xFFE8E1F4),
-    ];
     final subjectColor = colorValue == null
         ? lesson == null
               ? theme.colorScheme.surfaceContainerHighest
-              : defaultColors[lesson.name.codeUnits.fold<int>(
-                      0,
-                      (sum, code) => sum + code,
-                    ) %
-                    defaultColors.length]
+              : Colors.white
         : Color(colorValue).withValues(alpha: 0.18);
 
     return Padding(
@@ -598,6 +586,9 @@ class _EditLessonDialogState extends State<_EditLessonDialog> {
     '青': Color(0xFF64B5F6),
     '紫': Color(0xFF9575CD),
     '桃': Color(0xFFF06292),
+    '水': Color(0xFF4DD0E1),
+    '茶': Color(0xFFA1887F),
+    '灰': Color(0xFFB0BEC5),
   };
 
   final _formKey = GlobalKey<FormState>();

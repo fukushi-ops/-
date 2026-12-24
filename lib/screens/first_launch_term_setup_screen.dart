@@ -8,7 +8,7 @@ class FirstLaunchTermSetupScreen extends StatefulWidget {
   });
 
   final int schoolYear;
-  final Future<void> Function(String termName) onComplete;
+  final Future<void> Function(int schoolYear, String termName) onComplete;
 
   @override
   State<FirstLaunchTermSetupScreen> createState() =>
@@ -17,21 +17,45 @@ class FirstLaunchTermSetupScreen extends StatefulWidget {
 
 class _FirstLaunchTermSetupScreenState
     extends State<FirstLaunchTermSetupScreen> {
-  static const _termOptions = ['通年', '前期', '後期'];
+  static const _termOptions = ['通年', '前期', '後期', 'カスタム'];
 
   String _selectedTerm = '通年';
   bool _isSaving = false;
   String? _errorMessage;
+  late final TextEditingController _schoolYearController =
+      TextEditingController(text: widget.schoolYear.toString());
+  final TextEditingController _customTermController = TextEditingController();
+
+  @override
+  void dispose() {
+    _schoolYearController.dispose();
+    _customTermController.dispose();
+    super.dispose();
+  }
 
   Future<void> _startWithTerm(String termName) async {
     if (_isSaving) return;
+    final schoolYear = int.tryParse(_schoolYearController.text.trim());
+    if (schoolYear == null || schoolYear < 2000) {
+      setState(() => _errorMessage = '年度を正しく入力してください。');
+      return;
+    }
+
+    final selectedTermName = termName == 'カスタム'
+        ? _customTermController.text.trim()
+        : termName;
+    if (selectedTermName.isEmpty) {
+      setState(() => _errorMessage = '期間名を入力してください。');
+      return;
+    }
+
     setState(() {
       _isSaving = true;
       _errorMessage = null;
     });
 
     try {
-      await widget.onComplete(termName);
+      await widget.onComplete(schoolYear, selectedTermName);
     } on Exception catch (error) {
       if (mounted) {
         setState(() => _errorMessage = '期間を設定できませんでした: $error');
@@ -58,10 +82,15 @@ class _FirstLaunchTermSetupScreenState
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              '${widget.schoolYear}年度',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            TextField(
+              controller: _schoolYearController,
+              enabled: !_isSaving,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: '年度',
+                hintText: '例：2026',
+                suffixText: '年度',
+                border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 16),
@@ -81,6 +110,18 @@ class _FirstLaunchTermSetupScreenState
                       : () => setState(() => _selectedTerm = term),
                 ),
               ),
+            if (_selectedTerm == 'カスタム') ...[
+              const SizedBox(height: 8),
+              TextField(
+                controller: _customTermController,
+                enabled: !_isSaving,
+                decoration: const InputDecoration(
+                  labelText: '期間名',
+                  hintText: '例：1年後期',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             if (_errorMessage != null) ...[
               Text(

@@ -28,37 +28,101 @@ class _TermManagementScreenState extends State<TermManagementScreen> {
     return now.month >= 4 ? now.year : now.year - 1;
   }
 
-  Future<String?> _askForTermName() async {
-    final controller = TextEditingController();
+  Future<({int schoolYear, String termName})?> _askForTerm() async {
+    final yearController = TextEditingController(
+      text: _currentSchoolYear.toString(),
+    );
+    final nameController = TextEditingController();
     try {
-      return await showDialog<String>(
+      return await showDialog<({int schoolYear, String termName})>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('期間を作成'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: '期間名',
-              hintText: '例：1年後期',
+        builder: (context) {
+          String? errorMessage;
+          return StatefulBuilder(
+            builder: (context, setDialogState) => AlertDialog(
+              title: const Text('期間を作成'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: yearController,
+                    autofocus: true,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: '年度',
+                      hintText: '例：2026',
+                      suffixText: '年度',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: nameController,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      labelText: '期間名',
+                      hintText: '例：1年後期',
+                    ),
+                    onSubmitted: (_) {
+                      final schoolYear = int.tryParse(
+                        yearController.text.trim(),
+                      );
+                      final termName = nameController.text.trim();
+                      if (schoolYear != null &&
+                          schoolYear >= 2000 &&
+                          termName.isNotEmpty) {
+                        Navigator.pop(context, (
+                          schoolYear: schoolYear,
+                          termName: termName,
+                        ));
+                      }
+                    },
+                  ),
+                  if (errorMessage != null) ...[
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        errorMessage!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('キャンセル'),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    final schoolYear = int.tryParse(yearController.text.trim());
+                    final termName = nameController.text.trim();
+                    if (schoolYear == null || schoolYear < 2000) {
+                      setDialogState(() => errorMessage = '年度を正しく入力してください。');
+                      return;
+                    }
+                    if (termName.isEmpty) {
+                      setDialogState(() => errorMessage = '期間名を入力してください。');
+                      return;
+                    }
+                    Navigator.pop(context, (
+                      schoolYear: schoolYear,
+                      termName: termName,
+                    ));
+                  },
+                  child: const Text('作成'),
+                ),
+              ],
             ),
-            onSubmitted: (value) => Navigator.pop(context, value.trim()),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('キャンセル'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, controller.text.trim()),
-              child: const Text('作成'),
-            ),
-          ],
-        ),
+          );
+        },
       );
     } finally {
-      controller.dispose();
+      yearController.dispose();
+      nameController.dispose();
     }
   }
 
@@ -66,14 +130,10 @@ class _TermManagementScreenState extends State<TermManagementScreen> {
     if (_isCreating) return;
     setState(() => _isCreating = true);
     try {
-      final termName = await _askForTermName();
-      if (!mounted || termName == null) return;
-      if (termName.isEmpty) {
-        _showMessage('期間名を入力してください。');
-        return;
-      }
-
-      final schoolYear = _currentSchoolYear;
+      final termInput = await _askForTerm();
+      if (!mounted || termInput == null) return;
+      final schoolYear = termInput.schoolYear;
+      final termName = termInput.termName;
       if (await LessonRepository.termExists(
         schoolYear: schoolYear,
         termName: termName,
@@ -82,12 +142,12 @@ class _TermManagementScreenState extends State<TermManagementScreen> {
         return;
       }
 
-      final term = await LessonRepository.createTerm(
+      final createdTerm = await LessonRepository.createTerm(
         schoolYear: schoolYear,
         termName: termName,
       );
       if (!mounted) return;
-      Navigator.pop<int>(context, term.id);
+      Navigator.pop<int>(context, createdTerm.id);
     } on Exception catch (error) {
       if (mounted) _showMessage('期間を作成できませんでした: $error');
     } finally {

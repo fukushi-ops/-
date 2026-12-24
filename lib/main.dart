@@ -104,8 +104,10 @@ class _AppStartupState extends State<_AppStartup> {
     _initialization = _initializeApp();
   }
 
-  Future<void> _completeFirstLaunchSetup(String termName) async {
-    final schoolYear = _currentSchoolYear();
+  Future<void> _completeFirstLaunchSetup(
+    int schoolYear,
+    String termName,
+  ) async {
     final matchingTerms = (await LessonRepository.loadTerms())
         .where(
           (term) => term.schoolYear == schoolYear && term.termName == termName,
