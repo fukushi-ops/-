@@ -20,7 +20,11 @@ class NotificationService {
   static Future<void> initialize() async {
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-
+      windows: WindowsInitializationSettings(
+        appName: 'my_app',
+        appUserModelId: 'com.example.my_app',
+        guid: '49ba7c4a-efa3-4a29-81bd-9d7864a51bf0',
+      ),
       iOS: DarwinInitializationSettings(
         requestAlertPermission: true,
         requestBadgePermission: true,

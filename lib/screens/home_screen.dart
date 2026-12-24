@@ -78,8 +78,9 @@ class _HomeScreenState extends State<HomeScreen> {
     )..sort((a, b) => a.periodNumber.compareTo(b.periodNumber));
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF6F7F9),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFFF6F7F9),
         elevation: 0,
         centerTitle: true,
         title: ActiveTermAction(
@@ -103,7 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
       body: SingleChildScrollView(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Column(
             children: [
               // =========================
@@ -113,8 +114,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF7F3F4),
-                  borderRadius: BorderRadius.circular(20),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE6EAF0)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,7 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               formattedDate,
                               style: const TextStyle(
                                 fontSize: 14,
-                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF667085),
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -148,8 +150,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(vertical: 24),
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
+                          color: const Color(0xFFF7F8FA),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: Column(
                           children: [
@@ -257,26 +259,42 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF7F3F4),
-                  borderRadius: BorderRadius.circular(20),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE6EAF0)),
                 ),
                 child: Column(
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          '優先度の高い課題',
-                          style: TextStyle(
-                            color: Colors.red,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.priority_high_rounded,
+                              color: Color(0xFFB54735),
+                              size: 20,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              '優先度の高い課題',
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(
+                                    color: const Color(0xFFB54735),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          '${highPriorityTasks.length}件',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: const Color(0xFF667085)),
                         ),
                       ],
                     ),
 
-                    const Divider(color: Colors.black),
+                    const Divider(color: Color(0xFFE6EAF0)),
 
                     const SizedBox(height: 10),
 
@@ -290,8 +308,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             children: [
                               const Icon(
                                 Icons.description,
-                                size: 45,
-                                color: Colors.amber,
+                                size: 34,
+                                color: Color(0xFFB7791F),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -300,16 +318,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                   children: [
                                     Text(
                                       '${task.subject}　${task.title}',
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                      ),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
                                       '${task.deadline} 締切',
                                       style: const TextStyle(
-                                        color: Colors.red,
+                                        color: Color(0xFFB54735),
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -332,28 +352,40 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF7F3F4),
-                  borderRadius: BorderRadius.circular(20),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE6EAF0)),
                 ),
                 child: Column(
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          '今週の課題',
-                          style: TextStyle(
-                            color: Colors.blue,
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.checklist_rounded,
+                              color: Color(0xFF3569A8),
+                              size: 20,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              '今週の課題',
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(
+                                    color: const Color(0xFF3569A8),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                            ),
+                          ],
                         ),
                         Text(
                           '${completedWeeklyTasks.length} / ${weeklyTasks.length}件',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: const Color(0xFF667085),
+                                fontWeight: FontWeight.w600,
+                              ),
                         ),
                       ],
                     ),
@@ -367,10 +399,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             borderRadius: BorderRadius.circular(20),
                             child: LinearProgressIndicator(
                               value: weeklyProgress,
-                              minHeight: 18,
+                              minHeight: 10,
                               backgroundColor: Colors.white,
-                              valueColor: AlwaysStoppedAnimation(
-                                Colors.deepPurple,
+                              valueColor: const AlwaysStoppedAnimation(
+                                Color(0xFF6554C0),
                               ),
                             ),
                           ),
@@ -378,9 +410,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(width: 12),
                         Text(
                           '${(weeklyProgress * 100).round()}%',
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
+                            color: Color(0xFF344054),
                           ),
                         ),
                       ],

@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'screens/class/lesson_data.dart';
 import 'screens/otherscreen/attendance_data.dart';
 import 'screens/task/task_data.dart';
+import 'screens/first_launch_term_setup_screen.dart';
 import 'screens/main_screen.dart';
 import 'data/data_main/isar_service.dart';
 import 'data/repository/lesson_repository.dart';
@@ -19,16 +20,29 @@ void main() async {
   runApp(const MyApp());
 }
 
-Future<void> _initializeApp() async {
+int _currentSchoolYear() {
+  final now = DateTime.now();
+  return now.month >= 4 ? now.year : now.year - 1;
+}
+
+Future<bool> _initializeApp() async {
   await IsarService.open();
   await initializeDateFormatting('ja_JP');
 
-  final now = DateTime.now();
-  final schoolYear = now.month >= 4 ? now.year : now.year - 1;
+  final existingTerms = await LessonRepository.loadTerms();
+  if (existingTerms.isEmpty) {
+    return true;
+  }
+
   final termId = await LessonRepository.ensureTerm(
-    schoolYear: schoolYear,
+    schoolYear: _currentSchoolYear(),
     termName: '通年',
   );
+  await _initializeTermData(termId);
+  return false;
+}
+
+Future<void> _initializeTermData(int termId) async {
   await LessonRepository.loadDailyMaxPeriods();
 
   await SubjectRepository.importExisting(termId: termId);
@@ -81,7 +95,8 @@ class _AppStartup extends StatefulWidget {
 }
 
 class _AppStartupState extends State<_AppStartup> {
-  late Future<void> _initialization;
+  late Future<bool> _initialization;
+  bool _firstLaunchSetupComplete = false;
 
   @override
   void initState() {
@@ -89,9 +104,29 @@ class _AppStartupState extends State<_AppStartup> {
     _initialization = _initializeApp();
   }
 
+  Future<void> _completeFirstLaunchSetup(String termName) async {
+    final schoolYear = _currentSchoolYear();
+    final matchingTerms = (await LessonRepository.loadTerms())
+        .where(
+          (term) => term.schoolYear == schoolYear && term.termName == termName,
+        )
+        .toList();
+    final termId = matchingTerms.isEmpty
+        ? (await LessonRepository.createTerm(
+            schoolYear: schoolYear,
+            termName: termName,
+          )).id
+        : matchingTerms.first.id;
+    await LessonRepository.selectTerm(termId: termId);
+    await _initializeTermData(termId);
+    if (mounted) {
+      setState(() => _firstLaunchSetupComplete = true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<void>(
+    return FutureBuilder<bool>(
       future: _initialization,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
@@ -110,20 +145,13 @@ class _AppStartupState extends State<_AppStartup> {
           );
         }
 
-        return FutureBuilder<bool>(
-          future: LessonRepository.loadInitialSetupCompleted(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Scaffold(
-                body: Center(child: CircularProgressIndicator()),
-              );
-            }
-            return MainScreen(
-              userName: 'XXXさん',
-              initialIndex: snapshot.data == true ? 0 : 4,
-            );
-          },
-        );
+        if (snapshot.data == true && !_firstLaunchSetupComplete) {
+          return FirstLaunchTermSetupScreen(
+            schoolYear: _currentSchoolYear(),
+            onComplete: _completeFirstLaunchSetup,
+          );
+        }
+        return const MainScreen(userName: 'XXXさん');
       },
     );
   }

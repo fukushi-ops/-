@@ -355,31 +355,9 @@ class LessonRepository {
         null;
   }
 
-  static Future<bool> hasTermData({required int termId}) async {
-    final isar = IsarService.instance;
-    final course = await isar.courseEntitys
-        .filter()
-        .termIdEqualTo(termId)
-        .findFirst();
-    if (course != null) return true;
-
-    final task = await isar.taskEntitys
-        .filter()
-        .termIdEqualTo(termId)
-        .findFirst();
-    if (task != null) return true;
-
-    final subject = await isar.subjectEntitys
-        .filter()
-        .termIdEqualTo(termId)
-        .findFirst();
-    return subject != null;
-  }
-
   static Future<AcademicTerm> createTerm({
     required int schoolYear,
     required String termName,
-    required bool moveExistingData,
   }) async {
     final normalizedName = termName.trim();
     if (normalizedName.isEmpty) {
@@ -389,7 +367,6 @@ class LessonRepository {
       throw StateError('同じ年度に同じ期間名がすでに登録されています。');
     }
 
-    final sourceTermId = moveExistingData ? activeTermId : null;
     final isar = IsarService.instance;
     final term = AcademicTerm()
       ..schoolYear = schoolYear
@@ -397,35 +374,6 @@ class LessonRepository {
 
     await isar.writeTxn(() async {
       await isar.academicTerms.put(term);
-
-      if (sourceTermId != null) {
-        final courses = await isar.courseEntitys
-            .filter()
-            .termIdEqualTo(sourceTermId)
-            .findAll();
-        for (final course in courses) {
-          course.termId = term.id;
-        }
-        if (courses.isNotEmpty) await isar.courseEntitys.putAll(courses);
-
-        final tasks = await isar.taskEntitys
-            .filter()
-            .termIdEqualTo(sourceTermId)
-            .findAll();
-        for (final task in tasks) {
-          task.termId = term.id;
-        }
-        if (tasks.isNotEmpty) await isar.taskEntitys.putAll(tasks);
-
-        final subjects = await isar.subjectEntitys
-            .filter()
-            .termIdEqualTo(sourceTermId)
-            .findAll();
-        for (final subject in subjects) {
-          subject.termId = term.id;
-        }
-        if (subjects.isNotEmpty) await isar.subjectEntitys.putAll(subjects);
-      }
 
       final settings = await isar.appSettings.get(1) ?? (AppSettings()..id = 1);
       settings.selectedTermId = term.id;

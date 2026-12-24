@@ -52,7 +52,7 @@ class _TermManagementScreenState extends State<TermManagementScreen> {
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, controller.text.trim()),
-              child: const Text('次へ'),
+              child: const Text('作成'),
             ),
           ],
         ),
@@ -60,30 +60,6 @@ class _TermManagementScreenState extends State<TermManagementScreen> {
     } finally {
       controller.dispose();
     }
-  }
-
-  Future<bool?> _askHowToHandleExistingData(String termName) {
-    return showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('現在のデータについて'),
-        content: Text(
-          '現在の期間「${LessonRepository.activeTermName}」の時間割・科目・課題を'
-          '「$termName」に移動しますか？\n\n'
-          '移動すると、現在の期間にはデータが残りません。分析画面も新しい期間の課題を表示します。',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('現在の期間に残す'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('まとめて移動'),
-          ),
-        ],
-      ),
-    );
   }
 
   Future<void> _createTerm() async {
@@ -106,18 +82,9 @@ class _TermManagementScreenState extends State<TermManagementScreen> {
         return;
       }
 
-      final hasData = await LessonRepository.hasTermData(
-        termId: widget.currentTermId,
-      );
-      final moveExistingData = hasData
-          ? await _askHowToHandleExistingData(termName)
-          : false;
-      if (!mounted || moveExistingData == null) return;
-
       final term = await LessonRepository.createTerm(
         schoolYear: schoolYear,
         termName: termName,
-        moveExistingData: moveExistingData,
       );
       if (!mounted) return;
       Navigator.pop<int>(context, term.id);
